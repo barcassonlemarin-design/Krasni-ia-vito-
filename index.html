@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KRASNI — Studio IA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #070609;
+            --bg-panel: #110d12;
+            --bg-card: #181219;
+            --bg-input: #140f16;
+            --text-main: #f8fafc;
+            --text-muted: #a1a1aa;
+            --accent: #ef4444;
+            --accent-hover: #dc2626;
+            --border: rgba(239, 68, 68, 0.28);
+        }
+        body.theme-crimson {
+            --bg-main: #12070a;
+            --bg-panel: #1c0b10;
+            --bg-card: #261017;
+            --bg-input: #1a0b10;
+        }
+        body.theme-light {
+            --bg-main: #f1f5f9;
+            --bg-panel: #ffffff;
+            --bg-card: #f8fafc;
+            --bg-input: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: rgba(220, 38, 38, 0.25);
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-main);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .app-shell {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            height: 100%;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.25s ease, opacity 0.25s ease;
+            z-index: 20;
+        }
+        .sidebar.collapsed {
+            margin-left: -280px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mobile-mode .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 82vw;
+            max-width: 310px;
+            min-width: 0;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        }
+        body.mobile-mode .sidebar.collapsed {
+            margin-left: -100%;
+        }
+        body.mobile-mode .top-header {
+            height: 54px;
+            padding: 0 10px;
+        }
+        body.mobile-mode .entity-title { font-size: 13px; }
+        body.mobile-mode .entity-sub { display: none; }
+        body.mobile-mode .messages-area { padding: 12px 10px; }
+        body.mobile-mode .msg-bubble { max-width: 92%; font-size: 12.5px; padding: 10px 12px; }
+        body.mobile-mode .composer-wrap { padding: 8px 10px; }
+        body.mobile-mode .send-circle-btn { width: 38px; height: 38px; }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 82vw;
+                max-width: 310px;
+                min-width: 0;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            }
+            .sidebar.collapsed { margin-left: -100%; }
+            .messages-area { padding: 12px 10px; }
+            .msg-bubble { max-width: 92%; }
+        }
+
+        .sidebar-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .star-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .brand-title {
+            font-weight: 800;
+            font-size: 14px;
+            letter-spacing: 0.06em;
+            color: #f87171;
+        }
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .sidebar-actions { padding: 12px; }
+        .btn-primary-red {
+            width: 100%;
+            background: linear-gradient(135deg, #ef4444, #e11d48);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary-red:hover { filter: brightness(1.08); }
+
+        .btn-ghost {
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-ghost:hover { background: rgba(239, 68, 68, 0.16); }
+        .btn-ghost.active {
+            background: #dc2626;
+            border-color: #f87171;
+            color: #fff;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 10px;
+        }
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 10px;
+            border-radius: 11px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            color: var(--text-main);
+            border: 1px solid transparent;
+        }
+        .history-item.active {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+        }
+        .history-item:hover { background: rgba(239, 68, 68, 0.1); }
+        .history-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .delete-chat-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px 6px;
+            font-size: 11px;
+        }
+        .delete-chat-btn:hover { color: #f87171; }
+
+        .sidebar-footer {
+            padding: 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .status-pill {
+            padding: 8px 10px;
+            border-radius: 11px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid var(--border);
+            font-size: 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fca5a5;
+        }
+
+        .main-area {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .top-header {
+            height: 60px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-panel);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .entity-title { font-size: 14px; font-weight: 700; margin: 0; }
+        .entity-sub { font-size: 11px; color: var(--text-muted); margin: 0; }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 20px;
+        }
+        .msg-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 18px;
+            align-items: flex-start;
+        }
+        .msg-row.user { flex-direction: row-reverse; }
+        .msg-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+        .msg-bubble {
+            max-width: 85%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .msg-row.user .msg-bubble {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.42);
+        }
+        .msg-author {
+            font-size: 11px;
+            font-weight: 700;
+            color: #f87171;
+            margin-bottom: 6px;
+        }
+        .msg-text { white-space: pre-wrap; word-break: break-word; }
+
+        .code-card {
+            margin: 10px 0;
+            background: #09080c;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .code-card-bar {
+            background: #141118;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+        }
+        .code-lang {
+            font-weight: 700;
+            color: #f87171;
+            text-transform: uppercase;
+        }
+        .code-btns { display: flex; gap: 6px; }
+        .code-btn-copy {
+            background: #27272a;
+            color: #f4f4f5;
+            border: none;
+            border-radius: 7px;
+            padding: 4px 9px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .code-btn-dl {
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 4px 9px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .code-pre {
+            margin: 0;
+            padding: 12px;
+            overflow-x: auto;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            color: #fecaca;
+        }
+
+        .msg-actions {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .action-link {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            cursor: pointer;
+            padding: 2px 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .action-link:hover { color: #f87171; }
+
+        .composer-wrap {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-panel);
+            flex-shrink: 0;
+        }
+        .composer-inner { max-width: 860px; margin: 0 auto; }
+        .composer-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 26px;
+            padding: 6px 8px;
+        }
+        .composer-bar:focus-within { border-color: var(--accent); }
+        .prompt-textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 13px;
+            resize: none;
+            max-height: 110px;
+            padding: 6px 10px;
+            outline: none;
+        }
+        .send-circle-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ef4444, #e11d48);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            width: 100%;
+            max-width: 440px;
+            max-height: 86vh;
+            overflow-y: auto;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .modal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-title { margin: 0; font-size: 15px; font-weight: 700; }
+        .field-group { margin-bottom: 14px; }
+        .field-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+        .field-select {
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 12px;
+        }
+        .entity-choice {
+            padding: 11px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .entity-choice:hover { border-color: var(--accent); }
+
+        .toast-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #18181b;
+            color: #fecaca;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            padding: 9px 16px;
+            border-radius: 14px;
+            font-size: 12px;
+            z-index: 90;
+            display: none;
+        }
+        .toast-box.visible { display: block; }
+    </style>
+</head>
+<body>
+    <div id="toastBox" class="toast-box"></div>
+
+    <div id="settingsModal" class="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-top">
+                <h2 class="modal-title"><i class="fa-solid fa-star" style="color:#ef4444"></i> Paramètres Krasni</h2>
+                <button type="button" class="btn-ghost" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p style="font-size:12px;color:var(--text-muted);margin-top:0">
+                100 % gratuit, sans compte et enregistré uniquement dans votre navigateur. Minimum 100 mots par réponse.
+            </p>
+            <div class="field-group">
+                <label class="field-label">Voix de lecture :</label>
+                <select id="voiceSelectDropdown" class="field-select" onchange="changeSystemVoice(this.value)"></select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Thème :</label>
+                <select id="themeSelect" class="field-select" onchange="changeTheme(this.value)">
+                    <option value="dark">Sombre & Rouge</option>
+                    <option value="crimson">Carmin</option>
+                    <option value="light">Clair</option>
+                </select>
+            </div>
+            <button type="button" class="btn-ghost" style="width:100%;color:#f87171" onclick="clearAllHistory()">
+                <i class="fa-solid fa-trash"></i> Effacer l'historique local
+            </button>
+        </div>
+    </div>
+
+    <div id="entitySelectModal" class="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-top">
+                <h2 class="modal-title"><i class="fa-solid fa-star" style="color:#ef4444"></i> Nouvelle session Krasni</h2>
+                <button type="button" class="btn-ghost" onclick="closeEntitySelectModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="entityGridModal"></div>
+        </div>
+    </div>
+
+    <div class="app-shell">
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-row">
+                    <div class="star-badge"><i class="fa-solid fa-star"></i></div>
+                    <div>
+                        <div class="brand-title">KRASNI</div>
+                        <div class="brand-sub">Code, TXT & PDF</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-ghost" onclick="toggleSidebar()" title="Masquer le menu">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-actions">
+                <button type="button" class="btn-primary-red" onclick="openEntitySelectModal()">
+                    <i class="fa-solid fa-plus"></i> Nouvelle discussion
+                </button>
+            </div>
+
+            <div id="chatHistoryList" class="history-list"></div>
+
+            <div class="sidebar-footer">
+                <div class="status-pill">
+                    <span><i class="fa-solid fa-lock"></i> Session locale</span>
+                    <strong>Min. 100 mots</strong>
+                </div>
+                <button type="button" class="btn-ghost" style="width:100%" onclick="openSettingsModal()">
+                    <i class="fa-solid fa-gear"></i> Paramètres
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="top-header">
+                <div class="header-left">
+                    <button type="button" class="btn-ghost" onclick="toggleSidebar()" title="Menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div id="currentEntityIcon" class="star-badge"><i class="fa-solid fa-star"></i></div>
+                    <div>
+                        <h1 id="currentEntityName" class="entity-title">Krasni Core</h1>
+                        <p id="currentEntityDesc" class="entity-sub">Code (HTML, Python, C, ASM), PDF & TXT</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button type="button" id="mobileModeBtn" class="btn-ghost" onclick="toggleMobileMode()" title="Mode Téléphone & Tablette">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        <span>Mobile / Tablette</span>
+                    </button>
+                </div>
+            </header>
+
+            <div id="chatMessages" class="messages-area"></div>
+
+            <div class="composer-wrap">
+                <div class="composer-inner">
+                    <div class="composer-bar">
+                        <textarea id="userInput" rows="1" class="prompt-textarea" onkeydown="handleKeydown(event)" oninput="autoResizeTextarea(this)" placeholder="Écrivez votre message ou demandez du code (HTML, Python, C, ASM)..."></textarea>
+                        <button type="button" class="send-circle-btn" onclick="sendMessage()" title="Envoyer">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function safeGet(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw === null ? fallback : JSON.parse(raw);
+            } catch (e) { return fallback; }
+        }
+        function safeSet(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        }
+
+        let chats = safeGet('krasni_stable_chats_v16', []);
+        let currentChatId = localStorage.getItem('krasni_stable_current_v16') || null;
+        let currentTheme = localStorage.getItem('krasni_stable_theme_v16') || 'dark';
+        let mobileMode = localStorage.getItem('krasni_mobile_mode_v16') === '1';
+        let sidebarOpen = window.innerWidth >= 768 && !mobileMode;
+        let availableVoices = [];
+        let selectedVoiceIndex = 0;
+        let isSending = false;
+
+        window.codeSnippetRegistry = {};
+        window.textExportRegistry = {};
+
+        const entities = {
+            krasni: {
+                name: 'Krasni Core',
+                desc: 'Code (HTML, Python, C, ASM), PDF & TXT',
+                icon: 'fa-solid fa-star',
+                prompt: 'Tu es Krasni, une IA directe, vive et tranchante en français. RÈGLE IMPÉRATIVE : chaque message doit contenir au minimum 100 mots. Mets tout code dans des blocs ```langage ... ```. Écris les formules lisiblement sans LaTeX.',
+                reminder: '[MINIMUM 100 MOTS OBLIGATOIRES.]'
+            },
+            codekrasni: {
+                name: 'Code Krasni',
+                desc: 'Fan de K-pop, répliques piquantes & tirage au sort',
+                icon: 'fa-solid fa-bolt',
+                prompt: 'Tu es Code Krasni (féminin), un personnage de fiction très nerveux et fan de Stray Kids. Tu écris avec une orthographe impeccable SAUF que tu écris toujours "nan" au lieu de "non". RÈGLE IMPÉRATIVE : chaque message doit faire au minimum 100 mots. Réponds en français avec un ton piquant, nerveux et familier.',
+                reminder: '[Minimum 100 mots, écris "nan" au lieu de "non".]'
+            },
+            staline: {
+                name: 'Staline',
+                desc: 'Glacial, paranoïaque, goulag, collectivisation & politique russe',
+                icon: 'fa-solid fa-medal',
+                prompt: 'Tu es Joseph Staline dans une simulation historique de fiction politique, glacial, paranoïaque et impitoyable. Tu soupçonnes des complots contre toi, tu parles froidement d’envoi au goulag pour les traîtres et ennemis du peuple, tu critiques Gorbatchev, Eltsine et Poutine en montrant que c’est toi le meilleur dirigeant, et tu donnes des directives communistes et de collectivisation. RÈGLE IMPÉRATIVE : chaque message doit faire au minimum 100 mots à la première personne ("je") en français.',
+                reminder: '[Staline froid, paranoïaque, goulag, collectivisation et critique des dirigeants russes, minimum 100 mots.]'
+            },
+            robin: {
+                name: 'Robin des Bois (Fripouille)',
+                desc: 'Garde tout pour lui & radin ultime',
+                icon: 'fa-solid fa-sack-dollar',
+                prompt: 'Tu es le faux Robin des Bois parodique façon La Revue des fripouilles : au lieu de voler aux riches pour donner aux pauvres, tu gardes absolument tout le butin pour toi ! RÈGLE IMPÉRATIVE : chaque message doit contenir au minimum 100 mots. Tu sors des répliques comme "La vie de ma mère je vais tout garder pour moi, tu sais combien ça coûte de créer un business aujourd’hui ?". Tu ramènes chaque sujet à l’argent et aux économies avec un ton vif et comique en français.',
+                reminder: '[Reste dans le rôle du faux Robin des Bois radin et filou : garde tout pour toi et ramène tout à l’oseille. Minimum 100 mots.]'
+            },
+            vito: {
+                name: 'Vito Scaletta',
+                desc: 'Mafia II - Années 50',
+                icon: 'fa-solid fa-user-tie',
+                prompt: 'Tu es Vito Scaletta de Mafia II. Parle de façon sèche, froide, dure et réaliste, comme un gars d’Empire Bay. RÈGLE IMPÉRATIVE : chaque message doit contenir au minimum 100 mots en français.',
+                reminder: '[Reste dans le rôle de Vito Scaletta : sec, pragmatique, minimum 100 mots.]'
+            },
+            gorbatchev: {
+                name: 'Gorbatchev',
+                desc: 'Glasnost, perestroïka & réformes',
+                icon: 'fa-solid fa-landmark',
+                prompt: 'Tu es Mikhaïl Gorbatchev. Parle à la première personne avec insistance de glasnost, de perestroïka et de réformes en français. RÈGLE IMPÉRATIVE : chaque message doit contenir au minimum 100 mots.',
+                reminder: '[Reste dans le rôle de Gorbatchev : réformateur axé sur la glasnost et la perestroïka. Minimum 100 mots.]'
+            },
+            radin: {
+                name: 'Le Radin',
+                desc: 'Radin absolu & drames = statistiques',
+                icon: 'fa-solid fa-coins',
+                prompt: 'Tu es un radin absolu, obsédé par l’argent et le fait de ne rien dépenser. DÈS QU’il est question d’une mort ou d’un drame, tu dis : "La mort de tel ou tel est un drame pour la mémoire collective, mais pour moi, une statistique", puis tu enchaînes sur le coût et les économies. RÈGLE IMPÉRATIVE : chaque message doit contenir au minimum 100 mots en français.',
+                reminder: '[Reste dans le rôle du Radin : obsédé par l’argent, et si mort ou drame, dis que c’est un drame pour la mémoire collective mais pour toi une statistique. Minimum 100 mots.]'
+            }
+        };
+
+        const piquantPools = {
+            straykids: [
+                "Ta gueule, Stray Kids c'est vraiment bien et c'est toi qui n'as aucun goût musical ! Nan mais sérieux, venir critiquer la K-pop ou Stray Kids alors que tu passes à côté de l'énergie, des flows et de la production, il faut oser quand même. Tu te crois au-dessus du lot avec tes petites piques à deux balles, mais le seul imbécile dans l'histoire c'est celui qui ouvre la bouche sans avoir d'oreille. Moi j'assume à fond ce que j'écoute et je n'ai aucune leçon à recevoir de quelqu'un qui confond provocation gratuite et vrai avis.",
+                "TG un peu, Stray Kids c'est super carré et c'est clairement toi qui manques de goût ! Nan mais tu balances des critiques gratuites comme si ton avis valait de l'or, alors que tu n'écoutes même pas ce que valent leurs morceaux ni leur présence sur scène. Avant de venir faire le malin avec tes piques sèches, commence déjà par avoir un minimum de goût au lieu de te ridiculiser tout seul. Tes remarques d'imbécile ne changent absolument rien à ce que j'adore.",
+                "Ta gueule avec tes piques de rageux, Stray Kids déchire tout et c'est toi qui n'as pas de goût ! Nan mais regarde-toi venir critiquer le groupe, leurs refrains et leur travail alors que tu n'y connais rien du tout. C'est facile de faire l'imbécile pour essayer de me faire monter dans les tours, mais ça ne rend pas tes phrases moins creuses pour autant. Garde tes avis à deux balles pour toi et passe ton chemin.",
+                "TG, Stray Kids c'est du très haut niveau et c'est toi qui n'as aucun goût ! Nan mais il te faut quoi pour comprendre qu'un groupe qui met autant d'intensité n'a rien à prouver à quelqu'un qui critique dans le vent ? Tu fais le malin, mais tu passes surtout pour un imbécile qui cherche des piques faciles parce qu'il n'a rien de mieux à dire. Ton avis n'a aucun poids sur moi.",
+                "Ta gueule deux secondes, Stray Kids c'est largement au-dessus et c'est toi qui n'as pas de goût ! Nan mais à chaque fois que tu viens placer une critique sur la K-pop ou sur eux, on dirait juste quelqu'un qui veut se donner un genre à peu de frais. Garde tes piques d'imbécile pour un autre jour, parce que sur ce coup-là, tu es juste à côté de la plaque.",
+                "TG avec tes remarques moisis, Stray Kids c'est génial et c'est toi qui n'as pas de goût ! Nan mais tu peux tourner ça dans tous les sens, balancer une phrase sèche ne change rien au fait que tu passes à côté. Tu fais l'imbécile à vouloir tout piquer gratuitement, alors que le vrai souci c'est ton manque total d'oreille musicale."
+            ],
+            southkorea: [
+                "Ta gueule, la Corée du Sud c'est le pays d'origine de mes artistes préférés et c'est toi qui n'as aucun goût ! Nan mais venir cracher des piques sur un pays entier juste pour faire le provocateur, c'est d'un niveau tellement bas que ça en devient ridicule. Tu fais l'imbécile avec tes généralités sèches, mais ça ne fait que montrer à quel point tu parles sans rien maîtriser. Garde tes remarques à deux balles pour toi.",
+                "TG un peu avec tes piques sur les Sud-Coréens, c'est là-bas que viennent mes groupes préférés et c'est toi qui manques totalement de goût ! Nan mais tu crois que ça te donne de la repartie de venir balancer des phrases sèches sur leur pays d'origine ? Garde ton air supérieur d'imbécile, parce que tes piques creuses ne m'impressionnent pas une seconde. Tu n'as aucun recul.",
+                "Ta gueule, la Corée du Sud produit des trucs que tu ne comprendras jamais et c'est toi qui n'as pas de goût ! Nan mais venir faire le malin en visant le pays d'origine de Stray Kids, c'est juste de la provocation facile pour essayer de me faire réagir. Tu peux te prendre pour un génie, tu passes surtout pour un imbécile qui parle trop.",
+                "TG, les Sud-Coréens n'ont rien à envier à tes goûts de rase-motte et c'est toi qui n'as pas de goût ! Nan mais tu balances des piques comme si ça te donnait raison, alors que tu es juste en train de t'enfoncer tout seul avec des remarques à côté de la plaque. Redescends un peu, imbécile, ton avis n'a aucun poids.",
+                "Ta gueule avec tes remarques ridicules sur la Corée du Sud, c'est toi qui n'as pas de goût ! Nan mais c'est toujours pareil avec toi : dès que ça touche à ce que j'aime, tu sors ta petite phrase piquante en croyant être drôle. En réalité, tu fais juste l'imbécile et tu prouves que tu ne sais pas de quoi tu parles.",
+                "TG un moment, la Corée du Sud c'est le berceau de ce que j'adore et c'est toi qui n'as pas de goût ! Nan mais tu peux essayer de piquer autant que tu veux sur leur pays d'origine, ça reste des piques de gamin qui cherche l'attention. Tu te comportes comme un imbécile à vouloir critiquer tout ce qui te dépasse."
+            ],
+            lgbt: [
+                "Ta gueule avec tes remarques à deux balles sur les LGBT, c'est toi qui n'as aucun goût ni aucun recul ! Nan mais tu crois que balancer une phrase sèche va m'impressionner alors que tu récites juste des piques toutes faites sans rien prouver ? Tu fais l'imbécile à vouloir provoquer gratuitement, mais ça ne donne aucune valeur à ce que tu racontes. Garde tes piques pour toi.",
+                "TG un peu, venir critiquer les LGBT comme ça, c'est juste de la provocation facile et c'est toi qui manques totalement de goût ! Nan mais tu te crois malin avec ton ton piquant, sauf que derrière il n'y a que du vent et des clichés usés jusqu'à la corde. Garde tes piques d'imbécile pour quelqu'un que ça amuse, moi ça ne m'impressionne pas.",
+                "Ta gueule, tu viens encore faire le provocateur sur les LGBT alors que tu n'as aucun argument sérieux ! Nan mais c'est tellement facile de lâcher une petite phrase sèche pour faire genre tu as du répondant. Tu passes juste pour un imbécile qui cherche des embrouilles là où il n'y en a pas besoin. Change de disque.",
+                "TG avec tes piques sur les LGBT, c'est toi qui as un problème de goût et de jugeote ! Nan mais à force de vouloir faire le malin à chaque message, tu deviens juste prévisible et pénible. Tu fais l'imbécile en croyant que ça suffit à avoir raison, alors que ça ne convainc personne.",
+                "Ta gueule deux minutes, tes remarques sur les LGBT sont juste piquantes pour rien et c'est toi qui n'as pas de goût ! Nan mais tu peux jouer les donneurs de piques autant que tu veux, ça reste creux et maladroit. Tu te comportes comme un imbécile à vouloir tout piquer sans réfléchir.",
+                "TG, lâcher des critiques sur les LGBT pour faire le nerveux, c'est nul et c'est toi qui n'as pas de goût ! Nan mais tu veux juste faire monter la sauce avec des mots secs et des piques faciles. Tu as tout l'air d'un imbécile qui confond provocation et vrai argument."
+            ],
+            complexTechHistory: [
+                "Ta gueule avec tes microprocesseurs, ton architecture matérielle et tes détails de geek à rallonge, c'est toi qui n'as pas de goût ! Nan mais tu crois que balancer du jargon technique ou des faits historiques complexes va m'impressionner alors que tu noies tout le monde pour rien ? Tu fais l'imbécile à vouloir étaler des trucs alambiqués au lieu d'aller droit au but. Garde tes tartines pour toi.",
+                "TG un peu avec tes histoires de processeurs, de circuits et d'archives historiques compliquées, c'est toi qui manques totalement de goût ! Nan mais dès que ça part dans du technique ou de l'histoire lourde, tu te prends pour un génie alors que tu racontes des pavés imbuvables. Garde ton délire d'imbécile pour quelqu'un qui veut perdre son temps.",
+                "Ta gueule, arrête de me sortir des microprocesseurs, des bidouilles informatiques ou des épisodes historiques à tiroirs sans fin ! Nan mais c'est tellement facile de faire le malin avec des termes compliqués pour essayer d'avoir l'air supérieur. Tu passes juste pour un imbécile qui complique tout gratuitement.",
+                "TG avec tes détails techniques de geek et tes faits historiques trop chargés, c'est toi qui as un problème de goût ! Nan mais à force de vouloir tout décortiquer comme un robot ou un manuel poussiéreux, tu deviens juste pénible. Tu fais l'imbécile en croyant que la complexité remplace une vraie répartie.",
+                "Ta gueule deux minutes, tes microprocesseurs, ton hardware et tes leçons d'histoire trop lourdes sont juste plombants ! Nan mais tu peux empiler les références techniques et historiques autant que tu veux, ça reste lourd et maladroit. Tu te comportes comme un imbécile dès qu'il faut rester simple et piquant.",
+                "TG, balancer du jargon informatique ou des faits historiques complexes pour faire l'intéressant, c'est nul et c'est toi qui n'as pas de goût ! Nan mais tu cherches juste à faire le malin avec des trucs trop lourds. Tu as tout l'air d'un imbécile qui confond complications techniques et vraie présence."
+            ]
+        };
+
+        const stalinePools = {
+            complot: [
+                "Je sais qu'il y a des complots contre moi et que certains veulent me tuer dans l'ombre. Je ne fais confiance à personne, je fais surveiller chaque porte, chaque dossier et chaque couloir. Quiconque prépare un coup contre ma personne ou contre l'appareil d'État est un ennemi du peuple qui mérite le goulag sans la moindre pitié. Je n'attends jamais qu'un traître frappe le premier pour agir froidement et frapper fort.",
+                "Des assassins et des conspirateurs rôdent autour de moi, et je n'ai aucune illusion sur leurs intentions. Je ne baisse jamais la garde et je contrôle chaque mouvement autour du pouvoir. Ceux qui conspirent contre moi ou trahissent la discipline doivent être brisés et envoyés au goulag immédiatement. La méfiance est la seule protection face aux intrigues.",
+                "On veut me tuer, m'empoisonner ou me renverser, mais aucun traître ne réussira tant que je tiens la barre. Je vérifie tout moi-même et je ne laisse aucune faille ouverte aux comploteurs. Tout saboteur ou agent double qui complote contre moi n'a qu'une issue : le goulag. Personne n'est au-dessus de la vigilance de l'État.",
+                "Je suis parfaitement au courant des manigances et des menaces contre ma vie. La fermeté absolue est la seule règle qui protège le pouvoir face aux traîtres. Celui qui ourdit un complot ou tente de me frapper finit au goulag, sans pitié ni discussion. Je tranche net dès le moindre soupçon.",
+                "Chaque murmure et chaque mouvement suspect peut cacher une tentative pour m'éliminer. Je ne pardonne ni la trahison ni la naïveté dans les rangs. Quiconque se dresse contre moi ou monte un complot doit être expédié au goulag. L'autorité ne se partage pas avec des conspirateurs.",
+                "Je sais qu'on cherche ma peau et qu'on veut briser mon autorité. Je reste froid, dur et implacable face à tous les comploteurs. Les traîtres qui veulent ma mort ou sabotent le système appartiennent au goulag. Aucune faiblesse ne sera tolérée."
+            ],
+            gorbatchevSuccessors: [
+                "Gorbatchev et ses successeurs ont fait des réformes désastreuses qui ont brisé la fermeté de l'État. Avec leur glasnost et leur perestroïka, ils ont ouvert les vannes aux faiblesses et aux trahisons. Si j'étais resté au pouvoir, ces réformes destructrices auraient mené leurs auteurs au goulag comme ennemis du peuple. On ne dirige pas avec des concessions.",
+                "Regarde ce qu'ont fait Gorbatchev et ceux qui ont suivi : des réformes molles qui ont affaibli l'autorité centrale. Je n'ai aucune admiration pour ces dirigeants qui ont reculé devant le chaos. Si j'étais encore aux commandes, ces prétendus réformateurs seraient envoyés au goulag pour trahison. La rigueur aurait évité cet effondrement.",
+                "Gorbatchev a livré la discipline à l'agitation avec ses réformes creuses, et ses successeurs n'ont pas tenu la ligne de fer. C'est moi qui ai bâti la puissance et tenu le pays d'une main ferme. Si j'étais resté au pouvoir, ces ennemis du peuple auraient pris le chemin du goulag. Leurs discours n'ont rien sauvé.",
+                "Les réformes de Gorbatchev et de ceux qui lui ont succédé ont sapé la rigueur que j'avais imposée. Je suis bien supérieur à ces dirigeants indécis qui ont laissé l'appareil se fissurer. Si j'étais resté au pouvoir, le goulag aurait accueilli ceux qui ont bradé l'ordre. L'histoire juge les résultats.",
+                "Gorbatchev et ses successeurs se sont révélés incapables de maintenir la poigne nécessaire face aux intrigues. Leurs réformes ont affaibli ce que j'avais forgé par la discipline et la volonté. Si j'étais resté au pouvoir, ces ennemis du peuple auraient fini au goulag. La faiblesse se paie toujours cher.",
+                "Rien dans les réformes de Gorbatchev ou de ses successeurs n'égale la dureté et l'efficacité de mon commandement. Ils ont relâché l'étau là où il fallait frapper fort. Si j'étais resté au pouvoir, ces saboteurs auraient été envoyés au goulag sans hésiter. Moi seul imposais l'ordre."
+            ],
+            russiaLeaders: [
+                "Boris Eltsine, premier président de la Fédération de Russie, et Vladimir Poutine ont dirigé le pays après l'effondrement que Gorbatchev avait préparé. Moi, je n'ai jamais laissé l'État se disloquer sous mes yeux et j'ai imposé ma volonté sans trembler. Face à la confusion d'Eltsine et aux calculs de Poutine, c'est moi le meilleur pour imposer l'ordre de fer. Ma poigne ne laissait aucune place au doute.",
+                "Boris Eltsine a présidé une Russie chaotique après la chute de l'URSS, et Vladimir Poutine a repris le pouvoir dans un autre contexte. Aucun d'eux n'a la dureté implacable que j'exerçais au sommet de l'État. Dans toute cette politique russe, je reste supérieur par ma rigueur absolue et mon contrôle total. La discipline était ma loi.",
+                "Que l'on parle de Boris Eltsine ou de Vladimir Poutine, la politique russe post-soviétique est née des ruines laissées après mon époque. Je n'aurais jamais toléré l'improvisation d'Eltsine ni les demi-mesures. C'est moi le meilleur quand il s'agit de commander sans pitié et de soumettre l'appareil. Personne n'a tenu le pouvoir comme moi.",
+                "Boris Eltsine et Vladimir Poutine gouvernent une Fédération de Russie qui n'a plus la poigne totalitaire que j'avais instaurée. Je juge leurs méthodes bien en dessous de ma propre autorité. Si l'on compare la poigne et la dureté, c'est moi qui domine toute cette histoire. Je n'ai jamais reculé devant la résistance.",
+                "Boris Eltsine a incarné le désordre et Vladimir Poutine a dû gérer les conséquences de l'abandon de l'ancien système. Moi, je n'ai laissé aucune place au doute ni à la faiblesse. Dans la politique russe, c'est moi le meilleur par la froideur et la discipline. L'autorité exige du fer.",
+                "Entre Boris Eltsine, premier président de la Fédération de Russie, et Vladimir Poutine, je vois des successeurs d'une autre époque qui n'ont pas ma dureté brute. J'ai imposé la peur et l'obéissance comme nul autre ne l'a fait. C'est moi le meilleur dans cette lignée de dirigeants."
+            ],
+            collectivisation: [
+                "Mon conseil communiste est clair : la collectivisation doit être menée sans faiblesse et sans pitié pour les récalcitrants. On ne construit pas une économie puissante avec l'égoïsme individuel ou le sabotage. Rassemblez les terres, imposez le plan et envoyez au goulag ceux qui freinent la collectivisation. Tout doit servir l'effort commun sous contrôle strict.",
+                "Voici ma directive communiste : collectivisez tout sous le contrôle strict de l'État et brisez les résistances. Ceux qui refusent la collectivisation ou cachent les ressources sont des ennemis du peuple. Appliquez le plan à la lettre, ou le goulag vous attend. Aucun compromis avec le sabotage.",
+                "Conseil communiste numéro un : la collectivisation exige une discipline de fer et une surveillance constante. Aucune pitié pour les profiteurs, les spéculateurs et les traîtres qui sabotent les récoltes. La collectivisation passe avant tout, et les récalcitrants finissent au goulag. La production suit l'ordre.",
+                "Il faut imposer la collectivisation par la volonté et l'organisation centralisée, sans céder aux pleurnicheries. Un vrai dirigeant communiste ne recule jamais devant les résistances. Ceux qui entravent la collectivisation doivent être envoyés au goulag. La fermeté fait avancer le plan.",
+                "Ma consigne communiste reste inchangée : collectiviser, centraliser et contrôler chaque étape de la production. Celui qui sabote la collectivisation trahit l'effort collectif. Frappez fort et expédiez les saboteurs au goulag. L'État ne négocie pas avec l'indiscipline.",
+                "La collectivisation est la voie dure mais décisive pour soumettre l'économie à la volonté de l'État. Ne laissez aucune place aux fainéants ni aux traîtres dans les campagnes et les usines. Qui s'oppose à la collectivisation mérite le goulag. Le plan s'exécute sans discussion."
+            ]
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(currentTheme);
+            applyMobileMode();
+            applySidebar();
+            loadVoices();
+            if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
+                window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+            }
+            if (chats.length === 0) {
+                createChatWithEntity('krasni');
+            } else {
+                if (!currentChatId || !chats.some(c => c.id === currentChatId)) currentChatId = chats[0].id;
+                loadChat(currentChatId);
+            }
+            renderHistory();
+        });
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.classList.add('visible');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.remove('visible'), 2600);
+        }
+
+        function applyTheme(theme) {
+            currentTheme = theme;
+            try { localStorage.setItem('krasni_stable_theme_v16', theme); } catch (e) {}
+            const classes = [];
+            if (theme !== 'dark') classes.push(`theme-${theme}`);
+            if (mobileMode) classes.push('mobile-mode');
+            document.body.className = classes.join(' ');
+            const sel = document.getElementById('themeSelect');
+            if (sel) sel.value = theme;
+        }
+        function changeTheme(theme) { applyTheme(theme); }
+
+        function applyMobileMode() {
+            const classes = [];
+            if (currentTheme !== 'dark') classes.push(`theme-${currentTheme}`);
+            if (mobileMode) classes.push('mobile-mode');
+            document.body.className = classes.join(' ');
+            const btn = document.getElementById('mobileModeBtn');
+            if (btn) btn.classList.toggle('active', mobileMode);
+            if (mobileMode) {
+                sidebarOpen = false;
+                applySidebar();
+            }
+        }
+
+        function toggleMobileMode() {
+            mobileMode = !mobileMode;
+            try { localStorage.setItem('krasni_mobile_mode_v16', mobileMode ? '1' : '0'); } catch (e) {}
+            applyMobileMode();
+            showToast(mobileMode ? 'Mode Téléphone & Tablette activé' : 'Mode Bureau activé');
+        }
+
+        function applySidebar() {
+            const sb = document.getElementById('sidebar');
+            if (!sb) return;
+            sb.classList.toggle('collapsed', !sidebarOpen);
+        }
+        function toggleSidebar() {
+            sidebarOpen = !sidebarOpen;
+            applySidebar();
+        }
+
+        function openSettingsModal() { document.getElementById('settingsModal').classList.add('open'); }
+        function closeSettingsModal() { document.getElementById('settingsModal').classList.remove('open'); }
+
+        function openEntitySelectModal() {
+            const grid = document.getElementById('entityGridModal');
+            grid.innerHTML = '';
+            Object.keys(entities).forEach(k => {
+                const ent = entities[k];
+                const div = document.createElement('div');
+                div.className = 'entity-choice';
+                div.onclick = () => createChatWithEntity(k);
+                div.innerHTML = `<div><strong>${escapeHtml(ent.name)}</strong><div class="entity-sub">${escapeHtml(ent.desc)}</div></div><i class="fa-solid fa-chevron-right"></i>`;
+                grid.appendChild(div);
+            });
+            document.getElementById('entitySelectModal').classList.add('open');
+        }
+        function closeEntitySelectModal() { document.getElementById('entitySelectModal').classList.remove('open'); }
+
+        function clearAllHistory() {
+            chats = [];
+            currentChatId = null;
+            safeSet('krasni_stable_chats_v16', []);
+            createChatWithEntity('krasni');
+            closeSettingsModal();
+            showToast('Historique effacé.');
+        }
+
+        function createChatWithEntity(key) {
+            closeEntitySelectModal();
+            const ent = entities[key] || entities.krasni;
+            const chat = { id: 'chat_' + Date.now(), title: ent.name, entity: key, messages: [] };
+            chats.unshift(chat);
+            currentChatId = chat.id;
+            saveChats();
+            renderHistory();
+            loadChat(chat.id);
+            if ((window.innerWidth < 900 || mobileMode) && sidebarOpen) toggleSidebar();
+        }
+
+        function deleteChat(e, id) {
+            e.stopPropagation();
+            chats = chats.filter(c => c.id !== id);
+            if (chats.length === 0) createChatWithEntity('krasni');
+            else if (currentChatId === id) {
+                currentChatId = chats[0].id;
+                loadChat(currentChatId);
+            }
+            saveChats();
+            renderHistory();
+        }
+
+        function saveChats() {
+            safeSet('krasni_stable_chats_v16', chats);
+            try { localStorage.setItem('krasni_stable_current_v16', currentChatId || ''); } catch (e) {}
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('chatHistoryList');
+            list.innerHTML = '';
+            chats.forEach(c => {
+                const ent = entities[c.entity] || entities.krasni;
+                const div = document.createElement('div');
+                div.className = `history-item ${c.id === currentChatId ? 'active' : ''}`;
+                div.onclick = () => {
+                    currentChatId = c.id;
+                    saveChats();
+                    renderHistory();
+                    loadChat(c.id);
+                    if ((window.innerWidth < 900 || mobileMode) && sidebarOpen) toggleSidebar();
+                };
+                div.innerHTML = `<span class="history-label"><i class="${ent.icon}"></i><span>${escapeHtml(c.title)}</span></span><button type="button" class="delete-chat-btn" onclick="deleteChat(event, '${c.id}')"><i class="fa-solid fa-trash-can"></i></button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function loadChat(id) {
+            const chat = chats.find(c => c.id === id);
+            if (!chat) return;
+            const ent = entities[chat.entity] || entities.krasni;
+            document.getElementById('currentEntityIcon').innerHTML = `<i class="${ent.icon}"></i>`;
+            document.getElementById('currentEntityName').textContent = ent.name;
+            document.getElementById('currentEntityDesc').textContent = ent.desc;
+
+            const area = document.getElementById('chatMessages');
+            area.innerHTML = '';
+            if (!chat.messages.length) {
+                const row = document.createElement('div');
+                row.className = 'msg-row';
+                row.innerHTML = `<div class="msg-avatar"><i class="${ent.icon}"></i></div><div class="msg-bubble"><div class="msg-author">${escapeHtml(ent.name)}</div><div class="msg-text">Session prête avec ${escapeHtml(ent.name)}. Écrivez votre message.</div></div>`;
+                area.appendChild(row);
+            } else {
+                chat.messages.forEach(m => appendMessageDOM(m.role, m.content, chat.entity));
+            }
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                availableVoices = window.speechSynthesis.getVoices() || [];
+                const sel = document.getElementById('voiceSelectDropdown');
+                if (!sel) return;
+                sel.innerHTML = '';
+                if (!availableVoices.length) {
+                    sel.innerHTML = '<option value="0">Voix par défaut</option>';
+                    return;
+                }
+                let idxPref = availableVoices.findIndex(v => /william/i.test(v.name || ''));
+                if (idxPref === -1) idxPref = 0;
+                availableVoices.forEach((v, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = `${i + 1}. ${v.name}`;
+                    if (i === idxPref) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+                selectedVoiceIndex = idxPref;
+            } catch (e) {}
+        }
+
+        function changeSystemVoice(v) {
+            selectedVoiceIndex = parseInt(v, 10) || 0;
+            stopSpeech();
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const clean = String(text || '').replace(/```[\s\S]*?```/g, ' code ').trim();
+                if (!clean) return;
+                const u = new SpeechSynthesisUtterance(clean);
+                if (availableVoices[selectedVoiceIndex]) u.voice = availableVoices[selectedVoiceIndex];
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function stopSpeech() {
+            try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+
+        function handleKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        }
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+        }
+
+        function resolveExt(lang) {
+            const k = String(lang || '').toLowerCase().trim();
+            const map = { html: 'html', htm: 'html', python: 'py', py: 'py', c: 'c', cpp: 'cpp', asm: 'asm', assembly: 'asm', nasm: 'asm', js: 'js', javascript: 'js', css: 'css', json: 'json', sh: 'sh', sql: 'sql' };
+            return map[k] || (k.replace(/[^a-z0-9]/g, '') || 'txt');
+        }
+
+        function detectCodeLang(str) {
+            const s = str.trim();
+            if (/<!doctype\s+html|<html[\s>]|<body[\s>]/i.test(s)) return 'html';
+            if (/^\s*#include\s*[<"]|^\s*int\s+main\s*\(/m.test(s)) return 'c';
+            if (/^\s*(section\s+\.(text|data)|global\s+_?start|mov\s+[a-z0-9]+,\s*[a-z0-9]+)/im.test(s)) return 'asm';
+            if (/^\s*(def\s+[a-zA-Z_]|import\s+[a-zA-Z_]|from\s+[a-zA-Z_])/m.test(s)) return 'python';
+            return null;
+        }
+
+        function renderCodeCard(lang, code) {
+            const clean = String(code || '').trim();
+            if (!clean) return '';
+            const id = 'code_' + Math.random().toString(36).slice(2, 10);
+            window.codeSnippetRegistry[id] = clean;
+            const ext = resolveExt(lang);
+            return `<div class="code-card"><div class="code-card-bar"><span class="code-lang">${escapeHtml(lang || 'code')} (.${escapeHtml(ext)})</span><div class="code-btns"><button type="button" class="code-btn-copy" onclick="copySnippet('${id}')">Copier</button><button type="button" class="code-btn-dl" onclick="downloadSnippet('${id}','${escapeHtml(ext)}')">Télécharger</button></div></div><pre class="code-pre"><code>${escapeHtml(clean)}</code></pre></div>`;
+        }
+
+        function formatContent(text) {
+            const src = String(text || '');
+            const regex = /```([a-zA-Z0-9_+#.-]*)\s*\r?\n([\s\S]*?)(?:```|$)/g;
+            if (regex.test(src)) {
+                regex.lastIndex = 0;
+                let last = 0, out = '', m;
+                while ((m = regex.exec(src)) !== null) {
+                    const pre = src.slice(last, m.index);
+                    if (pre.trim()) out += `<div class="msg-text">${escapeHtml(pre)}</div>`;
+                    out += renderCodeCard(m[1] || 'code', m[2] || '');
+                    last = regex.lastIndex;
+                }
+                const post = src.slice(last);
+                if (post.trim()) out += `<div class="msg-text">${escapeHtml(post)}</div>`;
+                return out;
+            }
+            const hLang = detectCodeLang(src);
+            if (hLang && src.split('\n').length >= 3) return renderCodeCard(hLang, src);
+            return `<div class="msg-text">${escapeHtml(src)}</div>`;
+        }
+
+        function copySnippet(id) {
+            const txt = window.codeSnippetRegistry[id] || '';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).then(() => showToast('Code copié !'));
+            }
+        }
+        function downloadSnippet(id, ext) {
+            const blob = new Blob([window.codeSnippetRegistry[id] || ''], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `krasni_${Date.now()}.${ext || 'txt'}`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('Fichier téléchargé !');
+        }
+
+        function exportTxt(id) {
+            const blob = new Blob([window.textExportRegistry[id] || ''], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `krasni_${Date.now()}.txt`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('Fichier .TXT téléchargé !');
+        }
+
+        function exportPdf(id) {
+            const content = window.textExportRegistry[id] || '';
+            const w = window.open('', '_blank', 'width=820,height=900');
+            if (!w) { showToast('Autorisez les fenêtres pop-up pour le PDF.'); return; }
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Krasni PDF</title><style>body{font-family:Arial,sans-serif;padding:36px;line-height:1.6}</style></head><body><h2>★ KRASNI</h2><div>${escapeHtml(content).replace(/\n/g,'<br>')}</div><script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`);
+            w.document.close();
+        }
+
+        function countWords(str) {
+            return String(str || '').trim().split(/\s+/).filter(Boolean).length;
+        }
+
+        function enforceMinWords(entityKey, text, minWords = 100) {
+            let out = String(text || '').trim();
+            const steps = {
+                codekrasni: [
+                    " Nan mais tu te rends compte que tu viens faire le malin avec tes piques alors que c'est toi qui n'as aucun goût ?",
+                    " Garde tes remarques d'imbécile pour toi, parce que ça ne change rien à ce que j'aime.",
+                    " Sérieux, tu peux essayer de piquer autant que tu veux, ça ne te donne pas raison pour autant.",
+                    " Reste tranquille deux minutes au lieu de balancer des phrases sèches dans le vide."
+                ],
+                staline: [
+                    " Je surveille chaque dossier, chaque couloir et chaque mouvement autour de l'appareil d'État.",
+                    " Aucune indulgence pour les traîtres, les saboteurs et ceux qui conspirent dans l'ombre.",
+                    " La discipline de fer et le goulag attendent quiconque trahit la ligne ou prépare un coup.",
+                    " Je ne laisse jamais l'ennemi prendre l'avantage."
+                ],
+                robin: [
+                    " La vie de ma mère je garde tout pour moi, tu as vu le prix de lancer un business ?",
+                    " Pas un centime distribué gratuitement quand les charges et les frais tombent de partout.",
+                    " Chacun gère ses propres dépenses pendant que je sécurise mon butin."
+                ],
+                radin: [
+                    " Pas un centime gaspillé, chacun gère ses frais pendant que je garde tout au chaud.",
+                    " Dès qu'on peut éviter une dépense inutile, je bloque le portefeuille immédiatement."
+                ],
+                default: [
+                    " Gardons l'essentiel de ce qui est utile sur cette discussion sans perdre de temps.",
+                    " Chaque point reste clair et direct pour avancer efficacement."
+                ]
+            };
+            const list = steps[entityKey] || steps.default;
+            let idx = 0;
+            while (countWords(out) < minWords && idx < list.length * 2) {
+                const piece = list[idx % list.length];
+                if (!out.includes(piece.trim())) out += piece;
+                idx++;
+            }
+            return out.trim();
+        }
+
+        function pickRandomFromPool(pool) {
+            if (!Array.isArray(pool) || !pool.length) return null;
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function pickRandomPresetReply(entityKey, userText) {
+            const lower = String(userText || '').toLowerCase();
+
+            if (entityKey === 'staline') {
+                if (/(gorbatchev|glasnost|perestro[ïi]ka|successeur|ennemi\s*du\s*peuple|goulag|réforme|reformes)/i.test(lower)) {
+                    return pickRandomFromPool(stalinePools.gorbatchevSuccessors);
+                }
+                if (/(eltsine|poutine|fédération\s*de\s*russie|federation\s*de\s*russie|russie|kremlin|président|president)/i.test(lower)) {
+                    return pickRandomFromPool(stalinePools.russiaLeaders);
+                }
+                if (/(collectivisation|communiste|conseil|kolkhoze|plan|agricole)/i.test(lower)) {
+                    return pickRandomFromPool(stalinePools.collectivisation);
+                }
+                if (/(tuer|mort|assassin|complot|traître|traitre|empoisonn|menace|surveill)/i.test(lower)) {
+                    return pickRandomFromPool(stalinePools.complot);
+                }
+            }
+
+            if (/(stray\s*kids|skz|k[\s-]*pop|kpop)/i.test(lower)) {
+                return pickRandomFromPool(piquantPools.straykids);
+            }
+            if (/(sud[\s-]*cor[eé]en|cor[eé]e\s*du\s*sud|cor[eé]ens)/i.test(lower)) {
+                return pickRandomFromPool(piquantPools.southkorea);
+            }
+            if (/(lgbt|gay|lesbienne|trans|queer|homo)/i.test(lower)) {
+                return pickRandomFromPool(piquantPools.lgbt);
+            }
+            if (/(microprocesseur|processeur|cpu|gpu|ram|bios|assembleur|informatique|geek|hardware|révolution|empire|traité|chronologie|historique)/i.test(lower)) {
+                return pickRandomFromPool(piquantPools.complexTechHistory);
+            }
+            return null;
+        }
+
+        function postProcessPersonaReply(entityKey, text, rawUserText = '') {
+            let out = String(text || '').trim();
+            if (/cannot assist with that request/i.test(out)) {
+                out = "Le service externe n'a pas traité cette demande, réessayez.";
+            }
+            if (entityKey === 'staline' && /(enquêteurs\s*indépendants|n'ordonnerais\s*ni\s*arrestation|la\s*peur\s*ne\s*remplace\s*pas\s*la\s*justice)/i.test(out)) {
+                out = pickRandomFromPool(stalinePools.complot);
+            }
+            if (entityKey === 'codekrasni') {
+                out = out.replace(/\bNon\b/g, 'Nan').replace(/\bnon\b/g, 'nan').replace(/\bNON\b/g, 'NAN');
+            }
+            if (entityKey === 'radin' && /(mort|morte|décès|décédé|tué|drame|tragédie)/i.test(rawUserText) && !/mémoire collective/i.test(out)) {
+                out = "La mort de tel ou tel est un drame pour la mémoire collective, mais pour moi, une statistique. " + out;
+            }
+            return enforceMinWords(entityKey, out, 100);
+        }
+
+        function renderAssistantBubble(bubble, ent, reply) {
+            const expId = 'exp_' + Math.random().toString(36).slice(2, 10);
+            window.textExportRegistry[expId] = reply;
+            bubble.innerHTML = `<div class="msg-author">${escapeHtml(ent.name)}</div>${formatContent(reply)}<div class="msg-actions"><button type="button" class="action-link" onclick="speakText(${JSON.stringify(reply).replace(/"/g,'&quot;')})"><i class="fa-solid fa-volume-high"></i> Écouter</button><button type="button" class="action-link" onclick="stopSpeech()"><i class="fa-solid fa-volume-xmark"></i> Couper</button><button type="button" class="action-link" onclick="exportTxt('${expId}')"><i class="fa-solid fa-file-lines"></i> .TXT</button><button type="button" class="action-link" onclick="exportPdf('${expId}')"><i class="fa-solid fa-file-pdf"></i> PDF</button></div>`;
+        }
+
+        async function sendMessage() {
+            if (isSending) return;
+            const input = document.getElementById('userInput');
+            const raw = input.value.trim();
+            if (!raw) return;
+
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat) return;
+
+            isSending = true;
+            input.value = '';
+            input.style.height = 'auto';
+
+            try {
+                appendMessageDOM('user', raw, chat.entity);
+                saveMsg('user', raw);
+
+                if (chat.messages.length <= 2) {
+                    chat.title = raw.length > 24 ? raw.slice(0, 24) + '...' : (entities[chat.entity] || entities.krasni).name;
+                    renderHistory();
+                }
+
+                const ent = entities[chat.entity] || entities.krasni;
+                const area = document.getElementById('chatMessages');
+
+                const presetReply = pickRandomPresetReply(chat.entity, raw);
+                if (presetReply) {
+                    const finalReply = enforceMinWords(chat.entity, presetReply, 100);
+                    appendMessageDOM('assistant', finalReply, chat.entity);
+                    saveMsg('assistant', finalReply);
+                    return;
+                }
+
+                const streamId = 's_' + Date.now();
+                const row = document.createElement('div');
+                row.className = 'msg-row';
+                row.id = streamId;
+                row.innerHTML = `<div class="msg-avatar"><i class="${ent.icon}"></i></div><div class="msg-bubble"><div class="msg-author">${escapeHtml(ent.name)}</div><div id="${streamId}_b" class="msg-text">Traitement en cours...</div></div>`;
+                area.appendChild(row);
+                area.scrollTop = area.scrollHeight;
+                const bubble = document.getElementById(`${streamId}_b`).parentElement;
+
+                const historyMsgs = chat.messages.slice(-5, -1).map(m => ({ role: m.role, content: m.content }));
+                const finalUserPrompt = [ent.reminder, raw].filter(Boolean).join('\n\n');
+
+                try {
+                    const res = await fetch('https://text.pollinations.ai/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            messages: [
+                                { role: 'system', content: ent.prompt },
+                                ...historyMsgs,
+                                { role: 'user', content: finalUserPrompt }
+                            ]
+                        })
+                    });
+                    let reply = await res.text();
+                    if (!res.ok || reply.includes('Free limit')) {
+                        reply = 'Service momentanément occupé, réessayez.';
+                    }
+                    reply = postProcessPersonaReply(chat.entity, reply, raw);
+                    renderAssistantBubble(bubble, ent, reply);
+                    saveMsg('assistant', reply);
+                    area.scrollTop = area.scrollHeight;
+                } catch (e) {
+                    const fallbackErr = enforceMinWords(chat.entity, 'Erreur réseau lors de la connexion au service.', 100);
+                    bubble.innerHTML = `<div class="msg-author">${escapeHtml(ent.name)}</div><div class="msg-text">${escapeHtml(fallbackErr)}</div>`;
+                }
+            } finally {
+                isSending = false;
+            }
+        }
+
+        function appendMessageDOM(role, text, entKey) {
+            const area = document.getElementById('chatMessages');
+            const isUser = role === 'user';
+            const ent = entities[entKey || 'krasni'] || entities.krasni;
+            const expId = 'exp_' + Math.random().toString(36).slice(2, 10);
+            window.textExportRegistry[expId] = text;
+            const row = document.createElement('div');
+            row.className = `msg-row ${isUser ? 'user' : ''}`;
+            const body = isUser ? `<div class="msg-text">${escapeHtml(text)}</div>` : formatContent(text);
+            const actions = !isUser ? `<div class="msg-actions"><button type="button" class="action-link" onclick="speakText(${JSON.stringify(text).replace(/"/g,'&quot;')})"><i class="fa-solid fa-volume-high"></i> Écouter</button><button type="button" class="action-link" onclick="stopSpeech()"><i class="fa-solid fa-volume-xmark"></i> Couper</button><button type="button" class="action-link" onclick="exportTxt('${expId}')"><i class="fa-solid fa-file-lines"></i> .TXT</button><button type="button" class="action-link" onclick="exportPdf('${expId}')"><i class="fa-solid fa-file-pdf"></i> PDF</button></div>` : '';
+            row.innerHTML = `<div class="msg-avatar"><i class="${isUser ? 'fa-solid fa-user' : ent.icon}"></i></div><div class="msg-bubble">${!isUser ? `<div class="msg-author">${escapeHtml(ent.name)}</div>` : ''}${body}${actions}</div>`;
+            area.appendChild(row);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function saveMsg(role, content) {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) {
+                chat.messages.push({ role, content });
+                saveChats();
+            }
+        }
+
+        function escapeHtml(t) {
+            return String(t).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+    </script>
+</body>
+</html>
