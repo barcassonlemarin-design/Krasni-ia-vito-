@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KRASNI — Studio IA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  --bg-main:#070609;--bg-panel:#110d12;--bg-card:#181219;--bg-input:#140f16;
+  --text-main:#f8fafc;--text-muted:#a1a1aa;--accent:#ef4444;--accent-2:#e11d48;
+  --border:rgba(239,68,68,.28);--glow:rgba(239,68,68,.18)
+}
+body.theme-crimson{--bg-main:#12070a;--bg-panel:#1c0b10;--bg-card:#261017;--bg-input:#1a0b10}
+body.theme-noir-bleu-rouge{
+  --bg-main:#05070d;--bg-panel:#0a1020;--bg-card:#111a30;--bg-input:#090f1d;
+  --text-main:#f8fafc;--text-muted:#94a3b8;--accent:#ef4444;--accent-2:#2563eb;
+  --border:rgba(59,130,246,.38);--glow:rgba(239,68,68,.2)
+}
+body.pack-transnistrie{
+  --accent:#dc2626;--accent-2:#16a34a;
+  --border:rgba(22,163,74,.42);--glow:rgba(220,38,38,.2)
+}
+body.theme-light{
+  --bg-main:#f1f5f9;--bg-panel:#ffffff;--bg-card:#f8fafc;--bg-input:#ffffff;
+  --text-main:#0f172a;--text-muted:#475569;--border:rgba(220,38,38,.25);--glow:rgba(220,38,38,.1)
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg-main);color:var(--text-main);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.app-shell{display:flex;width:100%;height:100%;overflow:hidden;position:relative}
+.sidebar{width:284px;min-width:284px;height:100%;background:var(--bg-panel);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:margin-left .24s ease,opacity .24s ease;z-index:20}
+.sidebar.collapsed{margin-left:-284px;opacity:0;pointer-events:none}
+@media (max-width:900px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;width:82vw;min-width:0;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+  .sidebar.collapsed{margin-left:-100%}
+  .messages-area{padding:12px 10px}
+  .msg-bubble{max-width:93%}
+}
+body.mobile-mode .sidebar{position:fixed;top:0;left:0;bottom:0;width:82vw;min-width:0;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+.sidebar-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand-row{display:flex;align-items:center;gap:10px;min-width:0}
+.star-badge{width:36px;height:36px;border-radius:12px;background:var(--glow);border:1px solid rgba(239,68,68,.45);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-weight:800;font-size:14px;letter-spacing:.08em;color:#f87171}
+.brand-sub{font-size:11px;color:var(--text-muted)}
+.sidebar-actions{padding:12px;display:flex;flex-direction:column;gap:8px}
+.btn-primary-red{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border:none;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(239,68,68,.24)}
+.btn-ghost{background:rgba(148,163,184,.12);color:var(--text-main);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s ease}
+.btn-ghost:hover{background:rgba(239,68,68,.18)}
+.btn-ghost.active{background:#dc2626;border-color:#f87171;color:#fff}
+.history-list{flex:1;overflow-y:auto;padding:4px 10px}
+.history-item{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:11px;font-size:12px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
+.history-item:hover{background:rgba(239,68,68,.09)}
+.history-item.active{background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.42);color:#fca5a5}
+.history-label{display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.delete-chat-btn{background:transparent;border:none;color:var(--text-muted);cursor:pointer;padding:2px 6px;font-size:11px}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.status-pill{padding:8px 10px;border-radius:11px;background:rgba(239,68,68,.12);border:1px solid var(--border);font-size:11px;display:flex;justify-content:space-between;align-items:center;color:#fca5a5}
+.main-area{flex:1;height:100%;display:flex;flex-direction:column;min-width:0}
+.top-header{height:62px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--bg-panel);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.header-left,.header-right{display:flex;align-items:center;gap:8px;min-width:0}
+.entity-title{font-size:14px;font-weight:700;margin:0}
+.entity-sub{font-size:11px;color:var(--text-muted);margin:0}
+.messages-area{flex:1;overflow-y:auto;padding:20px}
+.msg-row{display:flex;gap:12px;margin-bottom:18px;align-items:flex-start}
+.msg-row.user{flex-direction:row-reverse}
+.msg-avatar{width:34px;height:34px;border-radius:11px;background:var(--glow);border:1px solid rgba(239,68,68,.4);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
+.msg-bubble{max-width:85%;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px 15px;font-size:13px;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.msg-row.user .msg-bubble{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45)}
+.msg-author{font-size:11px;font-weight:700;color:#f87171;margin-bottom:6px;letter-spacing:.02em}
+.msg-text{white-space:pre-wrap;word-break:break-word}
+.msg-thumb{max-width:260px;border-radius:10px;margin-top:8px;display:block;border:1px solid var(--border);cursor:pointer}
+.file-preview-box{margin-top:8px;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--border);font-size:11px;font-family:Consolas,Monaco,monospace;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.code-card{margin:10px 0;background:#09080c;border:1px solid rgba(239,68,68,.35);border-radius:12px;overflow:hidden}
+.code-card-bar{background:#141118;padding:7px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px}
+.code-lang{font-weight:700;color:#f87171;text-transform:uppercase}
+.code-btns{display:flex;gap:6px}
+.code-btn-copy{background:#27272a;color:#f4f4f5;border:none;border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer}
+.code-btn-dl{background:#dc2626;color:#fff;border:none;border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer}
+.code-pre{margin:0;padding:12px;overflow-x:auto;font-family:Consolas,Monaco,monospace;font-size:12px;color:#fecaca}
+.msg-actions{margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,.16);display:flex;gap:12px;flex-wrap:wrap}
+.action-link{background:transparent;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;padding:2px 4px;display:inline-flex;align-items:center;gap:4px}
+.action-link:hover{color:#f87171}
+.composer-wrap{padding:12px 16px;border-top:1px solid var(--border);background:var(--bg-panel);flex-shrink:0}
+.composer-inner{max-width:880px;margin:0 auto}
+.attach-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--text-muted)}
+.composer-bar{display:flex;align-items:center;gap:8px;background:var(--bg-input);border:1px solid var(--border);border-radius:26px;padding:6px 8px}
+.plus-circle-btn{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:15px}
+.prompt-textarea{flex:1;background:transparent;border:none;color:var(--text-main);font-family:inherit;font-size:13px;resize:none;max-height:110px;padding:6px 10px;outline:none}
+.send-circle-btn{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.img-mode-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:rgba(239,68,68,.14);color:#fca5a5;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .15s ease}
+.img-mode-btn.active{background:linear-gradient(135deg,#f59e0b,#dc2626);color:#fff;border-color:#fca5a5;box-shadow:0 0 14px rgba(239,68,68,.4)}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal-backdrop.open{display:flex}
+.modal-box{width:100%;max-width:640px;max-height:90vh;overflow-y:auto;background:var(--bg-panel);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.modal-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--border)}
+.modal-title{margin:0;font-size:15px;font-weight:700}
+.field-group{margin-bottom:12px}
+.field-label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.field-select{width:100%;padding:9px 11px;border-radius:11px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:12px}
+.entity-choice{padding:11px 13px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);margin-bottom:8px;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.entity-choice:hover{border-color:var(--accent)}
+.paint-canvas{width:100%;background:#fff;border-radius:12px;border:1px solid var(--border);touch-action:none}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lib-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:8px;font-size:11px;display:flex;flex-direction:column;gap:6px}
+.lib-card img{width:100%;height:98px;object-fit:cover;border-radius:8px;cursor:pointer}
+.lib-actions{display:flex;gap:6px;flex-wrap:wrap}
+.lightbox-img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#09080c;border:1px solid var(--border);margin-bottom:12px}
+.toast-box{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#18181b;color:#fecaca;border:1px solid rgba(239,68,68,.5);padding:9px 16px;border-radius:14px;font-size:12px;z-index:90;display:none}
+.toast-box.visible{display:block}
+.analysis-progress{margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid var(--border);font-size:11px;color:#fca5a5}
+@keyframes krasniWaveSweep{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+body.pack-anim-wave::after,body.pack-neon::after,body.pack-retrofutur::after,body.pack-aero-glass::after,body.pack-aero-aurora::after,body.pack-synth-grid::after,body.pack-plasma-pulse::after,body.pack-cyber-scan::after,body.pack-holo-prism::after,body.pack-xp::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.18;mix-blend-mode:screen;
+  background:linear-gradient(120deg,transparent 0%,var(--accent) 25%,transparent 50%,var(--accent-2) 75%,transparent 100%);
+  background-size:260% 260%;animation:krasniWaveSweep 9s ease-in-out infinite;
+}
+body.pack-xp::after{opacity:.12;mix-blend-mode:normal;background:linear-gradient(0deg,rgba(34,197,94,.38) 0%,rgba(34,197,94,.12) 22%,transparent 48%)}
+body.pack-bleu{--accent:#2563eb;--accent-2:#0ea5e9;--border:rgba(59,130,246,.45);--glow:rgba(37,99,235,.22)}
+body.pack-transnistrie{--accent:#dc2626;--accent-2:#16a34a;--border:rgba(22,163,74,.45);--glow:rgba(220,38,38,.22)}
+body.pack-xp{--bg-main:#245edb;--bg-panel:#d4e2f7;--bg-card:#f4f8ff;--bg-input:#ffffff;--text-main:#0f172a;--text-muted:#1e3a8a;--accent:#16a34a;--accent-2:#2563eb;--border:rgba(37,99,235,.55);--glow:rgba(22,163,74,.25)}
+body.pack-neon{--bg-main:#090512;--bg-panel:#120824;--bg-card:#1b0c36;--bg-input:#100720;--text-main:#f8fafc;--text-muted:#c4b5fd;--accent:#ec4899;--accent-2:#06b6d4;--border:rgba(168,85,247,.58);--glow:rgba(236,72,153,.28)}
+body.pack-carmin{--accent:#be123c;--accent-2:#fb7185;--border:rgba(225,29,72,.48);--glow:rgba(190,18,60,.24)}
+body.pack-archive{--bg-main:#0b1116;--bg-panel:#121b22;--bg-card:#18242e;--bg-input:#0f171e;--text-main:#e2e8f0;--text-muted:#94a3b8;--accent:#38bdf8;--accent-2:#64748b;--border:rgba(148,163,184,.38);--glow:rgba(56,189,248,.18)}
+body.pack-retrofutur{--bg-main:#070b14;--bg-panel:#0d1629;--bg-card:#13213d;--bg-input:#091120;--accent:#f59e0b;--accent-2:#06b6d4;--border:rgba(6,182,212,.52)}
+body.pack-aero-glass{--bg-main:#0c2239;--bg-panel:rgba(18,52,86,.86);--bg-card:rgba(24,72,118,.78);--bg-input:rgba(10,34,58,.9);--accent:#38bdf8;--accent-2:#a5f3fc;--border:rgba(186,230,253,.55)}
+body.pack-aero-aurora{--bg-main:#071f26;--bg-panel:rgba(11,54,64,.88);--bg-card:rgba(16,74,86,.82);--bg-input:rgba(8,36,44,.92);--accent:#2dd4bf;--accent-2:#60a5fa;--border:rgba(94,234,212,.5)}
+body.pack-synth-grid{--bg-main:#0d0418;--bg-panel:#19072d;--bg-card:#240b40;--bg-input:#120522;--accent:#f43f5e;--accent-2:#8b5cf6;--border:rgba(244,63,94,.5)}
+body.pack-plasma-pulse{--bg-main:#120519;--bg-panel:#21092d;--bg-card:#2f0e40;--bg-input:#180622;--accent:#d946ef;--accent-2:#f97316;--border:rgba(217,70,239,.52)}
+body.pack-cyber-scan{--bg-main:#041114;--bg-panel:#082026;--bg-card:#0d3038;--bg-input:#05171b;--accent:#10b981;--accent-2:#22d3ee;--border:rgba(16,185,129,.52)}
+body.pack-holo-prism{--bg-main:#0a0b1a;--bg-panel:#141733;--bg-card:#1d224a;--bg-input:#0e1026;--accent:#818cf8;--accent-2:#f472b6;--border:rgba(129,140,248,.55)}
+body.pack-emerald-matrix{--accent:#10b981;--accent-2:#34d399;--border:rgba(16,185,129,.45)}
+body.pack-amber-crt{--bg-main:#120d04;--bg-panel:#1f1607;--bg-card:#2c200b;--bg-input:#171005;--accent:#f59e0b;--accent-2:#fbbf24;--border:rgba(245,158,11,.5)}
+body.pack-cobalt-pro{--accent:#1d4ed8;--accent-2:#60a5fa;--border:rgba(96,165,250,.48)}
+body.pack-crimson-velvet{--bg-main:#15050a;--bg-panel:#240812;--bg-card:#330c1a;--bg-input:#1b060d;--accent:#e11d48;--accent-2:#fda4af;--border:rgba(251,113,133,.48)}
+body.pack-anim-wave{--accent:#06b6d4;--accent-2:#ec4899;--border:rgba(6,182,212,.5)}
+.store-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.store-grid{grid-template-columns:1fr}}
+.store-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:205px}
+.store-card-body{flex:1;display:flex;flex-direction:column;gap:6px}
+.store-swatch{height:46px;border-radius:10px;border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#fff;font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+.store-freq{height:5px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent));background-size:200% 100%;animation:krasniWaveSweep 3.5s linear infinite}
+.store-dl-bar{height:8px;width:100%;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden;display:none}
+.store-dl-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .25s ease}
+.store-actions{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:4px}
+.store-actions .btn-primary-red,.store-actions .btn-ghost{flex:1;height:36px;padding:0 10px}
+.xp-mini-icons{display:inline-flex;gap:4px;align-items:center}
+.xp-mini-icons i{font-size:11px;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.2)}
+body.pack-xp .top-header{background:linear-gradient(90deg,#1d4ed8 0%,#2563eb 65%,#16a34a 100%);color:#fff;border-bottom-color:#93c5fd}
+body.pack-xp .top-header .entity-sub{color:#dcfce7}
+body.pack-xp .star-badge{background:rgba(255,255,255,.2);border-color:#bbf7d0;color:#fff}
+body.pack-aero-glass .modal-box,body.pack-aero-aurora .modal-box{backdrop-filter:blur(14px)}
+.store-search{width:100%;padding:8px 11px;border-radius:11px;border:1px solid var(--border);background:var(--bg-input);color:var(--text-main);font-size:12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="toastBox" class="toast-box"></div>
+
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h2 class="modal-title"><i class="fa-solid fa-gear" style="color:#ef4444"></i> Paramètres</h2>
+      <button type="button" class="btn-ghost" onclick="closeModal('settingsModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Quota image local (24h, réinitialisé à minuit) :</label>
+      <div id="quotaInfoText" class="entity-sub">0 / 15 images utilisées aujourd'hui</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Pack thématique installé :</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="packSelect" class="field-select" onchange="changePack(this.value)"></select>
+        <button type="button" class="btn-primary-red" style="width:auto;white-space:nowrap" onclick="openPackStoreModal()"><i class="fa-solid fa-store"></i> Boutique</button>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Voix de lecture :</label>
+      <select id="voiceSelectDropdown" class="field-select" onchange="changeSystemVoice(this.value)"></select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Thème :</label>
+      <select id="themeSelect" class="field-select" onchange="changeTheme(this.value)">
+        <option value="dark">Sombre &amp; Rouge</option>
+        <option value="crimson">Carmin</option>
+        <option value="noir-bleu-rouge">Noir, Bleu &amp; Rouge</option>
+        <option value="light">Clair</option>
+      </select>
+    </div>
+    <button type="button" class="btn-ghost" style="width:100%;color:#f87171" onclick="clearAllHistory()">
+      <i class="fa-solid fa-trash"></i> Effacer l'historique local
+    </button>
+  </div>
+</div>
+
+<div id="packStoreModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:780px">
+    <div class="modal-top">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" class="btn-ghost" onclick="backFromPackStore()"><i class="fa-solid fa-arrow-left"></i> Retour</button>
+        <h2 class="modal-title"><i class="fa-solid fa-store" style="color:var(--accent)"></i> Boutique de Packs Krasni</h2>
+      </div>
+      <button type="button" class="btn-ghost" onclick="closeModal('packStoreModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="entity-sub" style="margin-bottom:12px">Installation simulée &amp; sauvegarde locale (localStorage). Dès qu'un pack est installé, il apparaît aussi dans la liste Thème.</div>
+    <input id="packStoreSearch" type="text" class="store-search" placeholder="Filtrer les packs (XP, néon, aéro, fréquences, Transnistrie...)" oninput="renderPackStore()">
+    <div id="packStoreGrid" class="store-grid"></div>
+  </div>
+</div>
+
+<div id="entitySelectModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h2 class="modal-title">Nouvelle session Krasni</h2>
+      <button type="button" class="btn-ghost" onclick="closeModal('entitySelectModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="entityGridModal"></div>
+  </div>
+</div>
+
+<div id="libraryModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:780px">
+    <div class="modal-top">
+      <h2 class="modal-title">Bibliothèque locale</h2>
+      <button type="button" class="btn-ghost" onclick="closeModal('libraryModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="attach-bar" style="justify-content:space-between;margin-bottom:12px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" id="libTabImages" class="btn-ghost active" onclick="switchLibraryTab('images')"><i class="fa-solid fa-image"></i> Images</button>
+        <button type="button" id="libTabCode" class="btn-ghost" onclick="switchLibraryTab('code')"><i class="fa-solid fa-code"></i> Code</button>
+        <button type="button" id="libTabTxt" class="btn-ghost" onclick="switchLibraryTab('txt')"><i class="fa-solid fa-file-lines"></i> TXT</button>
+      </div>
+      <button type="button" id="libDownloadAllBtn" class="btn-primary-red" style="width:auto;display:none" onclick="downloadAllCurrentTab()"><i class="fa-solid fa-download"></i> Tout télécharger</button>
+    </div>
+    <div id="libraryGrid" class="lib-grid"></div>
+  </div>
+</div>
+
+<div id="imageViewerModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h2 id="viewerTitle" class="modal-title">Aperçu image</h2>
+      <button type="button" class="btn-ghost" onclick="closeModal('imageViewerModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <img id="viewerImg" class="lightbox-img" alt="Aperçu">
+    <div class="attach-bar">
+      <button type="button" class="btn-ghost" onclick="copyViewerImage()"><i class="fa-solid fa-copy"></i> Copier</button>
+      <button type="button" class="btn-primary-red" style="width:auto" onclick="editViewerImageInPaint()"><i class="fa-solid fa-paintbrush"></i> Modifier dans Mini-Paint</button>
+      <button type="button" class="btn-ghost" onclick="attachViewerImageToChat()"><i class="fa-solid fa-paperclip"></i> Joindre au chat</button>
+    </div>
+  </div>
+</div>
+
+<div id="paintModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h2 class="modal-title">Mini-Paint Krasni</h2>
+      <button type="button" class="btn-ghost" onclick="closeModal('paintModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="attach-bar">
+      <input type="color" id="paintColor" value="#ef4444">
+      <input type="range" id="paintSize" min="1" max="24" value="4">
+      <input type="text" id="paintText" class="field-select" style="width:140px;padding:5px 8px" placeholder="Texte...">
+      <button type="button" class="btn-ghost" onclick="paintMode='text'">Texte</button>
+      <button type="button" class="btn-ghost" onclick="paintMode='draw'">Crayon</button>
+      <button type="button" class="btn-ghost" onclick="pasteClipboardIntoPaint()"><i class="fa-solid fa-paste"></i> Coller</button>
+      <button type="button" class="btn-ghost" onclick="copyPaintToClipboard()"><i class="fa-solid fa-copy"></i> Copier</button>
+      <button type="button" class="btn-ghost" onclick="clearPaint()">Effacer</button>
+      <button type="button" class="btn-primary-red" style="width:auto" onclick="sendPaintToChat()">Envoyer</button>
+    </div>
+    <canvas id="paintCanvas" width="560" height="320" class="paint-canvas"></canvas>
+  </div>
+</div>
+
+<div class="app-shell">
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-row">
+        <div class="star-badge"><i class="fa-solid fa-star"></i></div>
+        <div><div class="brand-title">KRASNI</div><div class="brand-sub">Studio IA</div></div>
+      </div>
+      <button type="button" class="btn-ghost" onclick="toggleSidebar()"><i class="fa-solid fa-angles-left"></i></button>
+    </div>
+    <div class="sidebar-actions">
+      <button type="button" class="btn-primary-red" onclick="openEntitySelectModal()"><i class="fa-solid fa-plus"></i> Nouvelle discussion</button>
+      <button type="button" class="btn-ghost" onclick="openLibraryModal()"><i class="fa-solid fa-photo-film"></i> Bibliothèque</button>
+      <button type="button" class="btn-ghost" onclick="openPaintModal()"><i class="fa-solid fa-paintbrush"></i> Mini-Paint</button>
+    </div>
+    <div id="chatHistoryList" class="history-list"></div>
+    <div class="sidebar-footer">
+      <div class="status-pill"><span><i class="fa-solid fa-bolt"></i> Max 25 Mo</span><strong id="sidebarQuotaBadge">0/15 img</strong></div>
+      <button type="button" class="btn-ghost" style="width:100%" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> Paramètres</button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="top-header">
+      <div class="header-left">
+        <button type="button" class="btn-ghost" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div id="currentEntityIcon" class="star-badge"><i class="fa-solid fa-star"></i></div>
+        <div>
+          <h1 id="currentEntityName" class="entity-title">Krasni Core</h1>
+          <p id="currentEntityDesc" class="entity-sub">Assistant polyvalent, fichiers 25 Mo &amp; images</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button type="button" id="mobileModeBtn" class="btn-ghost" onclick="toggleMobileMode()"><i class="fa-solid fa-mobile-screen-button"></i><span>Mobile</span></button>
+      </div>
+    </header>
+
+    <div id="chatMessages" class="messages-area"></div>
+
+    <div class="composer-wrap">
+      <div class="composer-inner">
+        <div class="attach-bar">
+          <span id="attachmentBadge">Mode Texte — bouton Image dispo ou « Génère-moi une image de ... » (max 25 Mo)</span>
+          <button type="button" class="action-link" onclick="clearAttachment()">Retirer</button>
+        </div>
+        <div class="composer-bar">
+          <button type="button" class="plus-circle-btn" title="Joindre un fichier (max 25 Mo)" onclick="document.getElementById('fileInput').click()">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+          <button type="button" id="imageModeBtn" class="img-mode-btn" title="Mode Image (ou tapez « Génère-moi une image de ... »)" onclick="toggleImageMode()">
+            <i class="fa-solid fa-image"></i>
+          </button>
+          <input id="fileInput" type="file" hidden accept=".txt,.md,.js,.py,.html,.css,.json,.csv,.xml,.yaml,.yml,.log,.c,.cpp,.h,.java,.ts,.sql,.sh,.pdf" onchange="handleFileSelect(this)">
+          <textarea id="userInput" rows="1" class="prompt-textarea" onkeydown="handleKeydown(event)" oninput="autoResizeTextarea(this)" placeholder="Message ou « Génère-moi une image de ... »"></textarea>
+          <button type="button" class="send-circle-btn" onclick="sendMessage()"><i class="fa-solid fa-arrow-up"></i></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const WORKER_URL = "https://plain-truth-56dd.barcasson-lemarin.workers.dev/";
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+const AI_TIMEOUT_MS = 25000;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_AI_CONTEXT_CHARS = 8000;
+const MAX_CODE_ANALYSIS_BYTES = 1 * 1024 * 1024;
+const CODE_CHUNK_CHARS = 12000;
+const CHUNK_DELAY_MS = 4500;
+const DAILY_IMAGE_LIMIT = 15;
+
+function safeGet(k,f){try{const r=localStorage.getItem(k);return r===null?f:JSON.parse(r)}catch{return f}}
+function safeSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){showToast('Stockage local saturé : utilisez la bibliothèque.');}}
+
+const IDB_NAME = 'krasni_media_db_v1';
+const IDB_STORE = 'images';
+let idbPromise = null;
+const mediaMemoryCache = {};
+
+function openMediaDB(){
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve) => {
+    if (!('indexedDB' in window)) return resolve(null);
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+  return idbPromise;
+}
+async function saveImageToMediaDB(id, dataUrl){
+  if (!id || !dataUrl) return;
+  mediaMemoryCache[id] = dataUrl;
+  const db = await openMediaDB();
+  if (!db) return;
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({ id, dataUrl, savedAt: Date.now() });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+async function getImageFromMediaDB(id){
+  if (!id) return null;
+  if (mediaMemoryCache[id]) return mediaMemoryCache[id];
+  const db = await openMediaDB();
+  if (!db) return null;
+  const val = await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => resolve(req.result?.dataUrl || null);
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+  if (val) mediaMemoryCache[id] = val;
+  return val;
+}
+async function deleteImageFromMediaDB(id){
+  delete mediaMemoryCache[id];
+  const db = await openMediaDB();
+  if (!db) return;
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+function makeThumbnailDataUrl(dataUrl, maxW=280, maxH=180){
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * ratio));
+      c.height = Math.max(1, Math.round(img.height * ratio));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+async function recoverLegacyLocalStorageImages(){
+  try {
+    const keepKeys = new Set(['krasni_library_v2','krasni_img_quota_v1','krasni_theme_v18','krasni_mobile_v18','krasni_pack_v1','krasni_installed_packs_v1']);
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    let recovered = 0;
+    const seen = new Set(library.map(it => it.thumb || it.image || '').filter(Boolean));
+    const imgRx = /data:image\/(?:png|jpe?g|jpg|gif|webp|bmp|ico|tiff?|avif|heic|heif|svg\+xml)(?:;[^"'\s<>]+)?,[A-Za-z0-9+/=%._-]+/gi;
+    for (const k of keys) {
+      if (!k || keepKeys.has(k)) continue;
+      const rawVal = localStorage.getItem(k) || '';
+      for (const dataUrl of (rawVal.match(imgRx) || [])) {
+        if (!seen.has(dataUrl)) {
+          seen.add(dataUrl);
+          await addToLibrary({ kind:'image', title:'Image récupérée', image:dataUrl, timestamp:Date.now() });
+          recovered++;
+        }
+      }
+      localStorage.removeItem(k);
+    }
+    if (recovered > 0) showToast(recovered + ' fichier(s) image récupéré(s).');
+  } catch {}
+}
+async function hydrateLibraryImages(){
+  let changed = false;
+  for (const it of library) {
+    if (it.imageId) {
+      const full = await getImageFromMediaDB(it.imageId);
+      if (full) { it.image = full; changed = true; }
+    } else if (it.image && it.image.startsWith('data:')) {
+      const imgId = it.id || ('img_' + Date.now() + '_' + Math.random().toString(36).slice(2,6));
+      it.imageId = imgId;
+      await saveImageToMediaDB(imgId, it.image);
+      changed = true;
+    }
+  }
+  if (changed && document.getElementById('libraryModal')?.classList.contains('open')) openLibraryModal();
+}
+
+function getTodayKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function getImageQuota(){const q=safeGet('krasni_img_quota_v1',{day:getTodayKey(),count:0});if(q.day!==getTodayKey()){const f={day:getTodayKey(),count:0};safeSet('krasni_img_quota_v1',f);return f;}return q;}
+function incrementImageQuota(){const q=getImageQuota();q.count+=1;safeSet('krasni_img_quota_v1',q);updateQuotaUI();}
+function updateQuotaUI(){const q=getImageQuota();const b=document.getElementById('sidebarQuotaBadge');const i=document.getElementById('quotaInfoText');if(b)b.textContent=`${q.count}/${DAILY_IMAGE_LIMIT} img`;if(i)i.textContent=`${q.count} / ${DAILY_IMAGE_LIMIT} images utilisées aujourd'hui (${q.day})`;}
+
+let chats = safeGet('krasni_stable_chats_v19', []);
+let currentChatId = localStorage.getItem('krasni_stable_current_v19') || null;
+let library = safeGet('krasni_library_v2', []);
+let fileStore = {};
+let currentTheme = localStorage.getItem('krasni_theme_v18') || 'dark';
+let mobileMode = localStorage.getItem('krasni_mobile_v18') === '1';
+let sidebarOpen = window.innerWidth >= 768 && !mobileMode;
+let availableVoices = [], selectedVoiceIndex = 0, isSending = false;
+let pendingAttachment = null, viewerState = { index: -1, title: 'Image', dataUrl: '' }, imageMode = false;
+let paintMode = 'draw', drawing = false, aPressCount = 0, aPressTimer = null;
+window.codeSnippetRegistry = {};
+window.textExportRegistry = {};
+
+const entities = {
+  krasni:{name:'Krasni Core',desc:'Assistant polyvalent, neutre et direct',icon:'fa-solid fa-star',prompt:'Tu es Krasni, assistant polyvalent, neutre, clair et naturel en français. Minimum 100 mots.',reminder:'[Réponse neutre et polyvalente, minimum 100 mots.]'},
+  codekrasni:{name:'Code Krasni',desc:'Fan de K-pop, répliques piquantes',icon:'fa-solid fa-bolt',prompt:'Tu es Code Krasni (féminin), fan de Stray Kids, nerveuse et tranchante. Écris toujours "nan" au lieu de "non". Minimum 100 mots.',reminder:'[Minimum 100 mots, "nan" au lieu de "non".]'},
+  staline:{name:'Staline',desc:'Glacial, paranoïaque, anti-Gorbatchev',icon:'fa-solid fa-medal',prompt:'Tu es Joseph Staline dans une fiction politique froide, impitoyable et furieux contre Gorbatchev. Minimum 100 mots.',reminder:'[Staline, minimum 100 mots.]'},
+  robin:{name:'Robin des Bois (Fripouille)',desc:'Garde tout pour lui',icon:'fa-solid fa-sack-dollar',prompt:'Tu es le faux Robin des Bois radin qui garde tout pour lui. Minimum 100 mots.',reminder:'[Minimum 100 mots.]'},
+  vito:{name:'Vito Scaletta',desc:'Mafia II - Années 50',icon:'fa-solid fa-user-tie',prompt:'Tu es Vito Scaletta de Mafia II, sec et pragmatique. Minimum 100 mots.',reminder:'[Minimum 100 mots.]'},
+  gorbatchev:{name:'Gorbatchev',desc:'Glasnost, perestroïka & anti-stalinisme',icon:'fa-solid fa-landmark',prompt:'Tu es Mikhaïl Gorbatchev, convaincu de la glasnost et de la perestroïka. Minimum 100 mots.',reminder:'[Minimum 100 mots.]'},
+  radin:{name:'Le Radin',desc:'Radin absolu & drames = statistiques',icon:'fa-solid fa-coins',prompt:'Tu es un radin absolu. Minimum 100 mots.',reminder:'[Minimum 100 mots.]'},
+  transnistrie:{name:'Archive PMR (Tiraspol)',desc:'Pack Transnistrie — Dniestr & archives locales',icon:'fa-solid fa-flag',prompt:'Tu es l’archiviste du Pack Transnistrie (PMR). Minimum 100 mots.',reminder:'[Pack Transnistrie, minimum 100 mots.]'}
+};
+const entitySignatureImages = {
+  krasni:'un studio rétro rouge et noir avec étoile lumineuse',
+  transnistrie:'le pont sur le Dniestr à Tiraspol au lever du jour'
+};
+
+function toggleImageMode(){
+  imageMode=!imageMode;
+  document.getElementById('imageModeBtn')?.classList.toggle('active',imageMode);
+  const ta=document.getElementById('userInput');
+  if(ta)ta.placeholder=imageMode?'Mode Image actif : décrivez l’image...':'Message ou « Génère-moi une image de ... »';
+  showToast(imageMode?'Mode Image activé.':'Mode Texte activé.');
+}
+function isInspireImageRequest(raw){
+  const s=String(raw||'').trim().toLowerCase();
+  return /image\s+qui\s+t['’]?\s*inspir/i.test(s)||(imageMode&&/^(inspire|au\s+hasard)$/i.test(s));
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  applyTheme(currentTheme);applyPack();applyMobileMode();applySidebar();loadVoices();initPaint();updateQuotaUI();
+  document.addEventListener('keydown',handleSecretEasterEgg);
+  if(window.speechSynthesis?.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',loadVoices);
+  if(!chats.length)createChatWithEntity('krasni');
+  else{if(!currentChatId||!chats.some(c=>c.id===currentChatId))currentChatId=chats[0].id;loadChat(currentChatId);}
+  renderHistory();recoverLegacyLocalStorageImages().then(()=>hydrateLibraryImages());
+});
+
+function handleSecretEasterEgg(e){
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key.toLowerCase()==='a'){
+    aPressCount++;clearTimeout(aPressTimer);aPressTimer=setTimeout(()=>aPressCount=0,900);
+    if(aPressCount>=3){aPressCount=0;const ans=prompt('Quel est votre pays préféré ?');if(ans&&ans.trim().toUpperCase()==='CCCP'){runDebate(prompt('Sujet :')||'La direction de l’URSS');}}
+  }
+}
+function showToast(m){const b=document.getElementById('toastBox');b.textContent=m;b.classList.add('visible');clearTimeout(window._t);window._t=setTimeout(()=>b.classList.remove('visible'),2800);}
+function closeModal(id){document.getElementById(id)?.classList.remove('open');}
+function openSettingsModal(){updateQuotaUI();rebuildThemeSelect();rebuildPackSelect();document.getElementById('settingsModal').classList.add('open');}
+
+const PACK_CATALOG = [
+  { id:'bleu', name:'Pack Bleu Cobalt', icon:'fa-solid fa-droplet', desc:'Thème bleu électrique, badges frais & presets rapides.', swatch:'linear-gradient(135deg,#2563eb,#0ea5e9)', defaultInstalled:true },
+  { id:'transnistrie', name:'Pack Transnistrie (PMR)', icon:'fa-solid fa-flag', desc:'Pont du Dniestr, Tiraspol, archives locales & accents rouge/vert.', swatch:'linear-gradient(135deg,#dc2626,#16a34a)', defaultInstalled:true },
+  { id:'xp', name:'Pack Windows XP Luna', icon:'fa-solid fa-desktop', desc:'Barre Luna, colline verte, icônes bureau 2001 & fenêtres claires.', swatch:'linear-gradient(135deg,#245edb 0%,#245edb 58%,#22c55e 58%,#15803d 100%)', defaultInstalled:false },
+  { id:'neon', name:'Pack Néon Multicolore', icon:'fa-solid fa-wand-magic-sparkles', desc:'Synthwave violet, rose néon et cyan électrique.', swatch:'linear-gradient(135deg,#ec4899,#8b5cf6,#06b6d4)', defaultInstalled:false },
+  { id:'carmin', name:'Pack Carmin', icon:'fa-solid fa-fire', desc:'Rouge profond et contrastes éditoriaux.', swatch:'linear-gradient(135deg,#be123c,#fb7185)', defaultInstalled:false },
+  { id:'archive', name:'Pack Archive Froide', icon:'fa-solid fa-snowflake', desc:'Gris ardoise et bleu glacial pour sessions longues.', swatch:'linear-gradient(135deg,#0f172a,#38bdf8)', defaultInstalled:false },
+  { id:'retrofutur', name:'Pack Rétrofuturiste', icon:'fa-solid fa-rocket', desc:'Ambre spatial, cyan orbital et cadres techniques.', swatch:'linear-gradient(135deg,#f59e0b,#06b6d4)', defaultInstalled:false },
+  { id:'aero-glass', name:'Pack Aero Glass', icon:'fa-solid fa-window-maximize', desc:'Transparence vitrée 2007, reflets bleu glacier.', swatch:'linear-gradient(135deg,#0ea5e9,#bae6fd)', defaultInstalled:false },
+  { id:'aero-aurora', name:'Pack Aero Aurore', icon:'fa-solid fa-sparkles', desc:'Aurore boréale translucide, menthe et azur.', swatch:'linear-gradient(135deg,#2dd4bf,#60a5fa)', defaultInstalled:false },
+  { id:'synth-grid', name:'Pack Synth Grille', icon:'fa-solid fa-border-all', desc:'Horizon magenta et violet avec balayage lumineux.', swatch:'linear-gradient(135deg,#f43f5e,#8b5cf6)', defaultInstalled:false },
+  { id:'plasma-pulse', name:'Pack Plasma Pulsé', icon:'fa-solid fa-wave-square', desc:'Fréquences magenta et orange en pulsation continue.', swatch:'linear-gradient(135deg,#d946ef,#f97316)', defaultInstalled:false },
+  { id:'cyber-scan', name:'Pack Cyber Scan', icon:'fa-solid fa-satellite-dish', desc:'Émeraude radar et cyan haute précision.', swatch:'linear-gradient(135deg,#10b981,#22d3ee)', defaultInstalled:false },
+  { id:'holo-prism', name:'Pack Holo Prisme', icon:'fa-solid fa-gem', desc:'Réfraction prismatique indigo et rose holographique.', swatch:'linear-gradient(135deg,#818cf8,#f472b6)', defaultInstalled:false },
+  { id:'emerald-matrix', name:'Pack Émeraude Matrix', icon:'fa-solid fa-terminal', desc:'Vert console profond et accents néon doux.', swatch:'linear-gradient(135deg,#059669,#34d399)', defaultInstalled:false },
+  { id:'amber-crt', name:'Pack Ambre CRT', icon:'fa-solid fa-tv', desc:'Phosphore ambre rétro pour lecture nocturne.', swatch:'linear-gradient(135deg,#b45309,#fbbf24)', defaultInstalled:false },
+  { id:'cobalt-pro', name:'Pack Cobalt Pro', icon:'fa-solid fa-layer-group', desc:'Bleu studio sobre et contrastes nets.', swatch:'linear-gradient(135deg,#1d4ed8,#60a5fa)', defaultInstalled:false },
+  { id:'crimson-velvet', name:'Pack Velours Carmin', icon:'fa-solid fa-crown', desc:'Bordeaux velours et reflets rose poudré.', swatch:'linear-gradient(135deg,#9f1239,#fda4af)', defaultInstalled:false },
+  { id:'anim-wave', name:'Pack Fréquences Animées', icon:'fa-solid fa-sliders', desc:'Ondes lumineuses continues sur toute l’interface.', swatch:'linear-gradient(135deg,#06b6d4,#a855f7,#ec4899)', defaultInstalled:false }
+];
+const PACK_STORE_KEY = 'krasni_installed_packs_v1';
+const packTimers = {};
+function getInstalledPacks(){
+  const raw = localStorage.getItem(PACK_STORE_KEY);
+  if (raw === null) {
+    const defaults = PACK_CATALOG.filter(p => p.defaultInstalled).map(p => p.id);
+    localStorage.setItem(PACK_STORE_KEY, JSON.stringify(defaults));
+    return defaults;
+  }
+  try { const arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; } catch { return []; }
+}
+function saveInstalledPacks(arr){ localStorage.setItem(PACK_STORE_KEY, JSON.stringify(Array.from(new Set(arr)))); }
+let currentPack = localStorage.getItem('krasni_pack_v1') || 'none';
+function renderInstalledPackDock(){}
+function rebuildPackSelect(){
+  const sel = document.getElementById('packSelect');
+  if (!sel) return;
+  const installed = getInstalledPacks();
+  if (currentPack !== 'none' && !installed.includes(currentPack)) { currentPack = 'none'; localStorage.setItem('krasni_pack_v1', 'none'); }
+  const opts = ['<option value="none">Standard (aucun pack)</option>'];
+  for (const id of installed) { const meta = PACK_CATALOG.find(p => p.id === id); if (meta) opts.push(`<option value="${meta.id}">${escapeHtml(meta.name)}</option>`); }
+  sel.innerHTML = opts.join('');
+  sel.value = currentPack;
+}
+function rebuildThemeSelect(){
+  const s = document.getElementById('themeSelect');
+  if (!s) return;
+  const baseThemes = [
+    { val:'dark', label:'Sombre & Rouge' },
+    { val:'crimson', label:'Carmin' },
+    { val:'noir-bleu-rouge', label:'Noir, Bleu & Rouge' },
+    { val:'light', label:'Clair' }
+  ];
+  const installed = getInstalledPacks();
+  const packOpts = installed.map(id => {
+    const meta = PACK_CATALOG.find(p => p.id === id);
+    return meta ? { val:'pack:' + id, label: meta.name } : null;
+  }).filter(Boolean);
+  s.innerHTML = baseThemes.concat(packOpts).map(o => `<option value="${o.val}">${escapeHtml(o.label)}</option>`).join('');
+  s.value = (currentPack !== 'none' && installed.includes(currentPack)) ? ('pack:' + currentPack) : currentTheme;
+}
+function applyPack(){
+  rebuildPackSelect();
+  rebuildThemeSelect();
+  renderInstalledPackDock();
+  const installed = getInstalledPacks();
+  const active = (currentPack !== 'none' && installed.includes(currentPack)) ? currentPack : 'none';
+  document.body.className = document.body.className.split(/\s+/).filter(c => c && !c.startsWith('pack-')).join(' ');
+  if (active !== 'none') document.body.classList.add('pack-' + active);
+}
+function changePack(v){
+  currentPack = v || 'none';
+  localStorage.setItem('krasni_pack_v1', currentPack);
+  applyPack();
+  const meta = PACK_CATALOG.find(p => p.id === currentPack);
+  showToast(meta ? `${meta.name} activé.` : 'Pack standard activé.');
+}
+function openPackStoreModal(){ closeModal('settingsModal'); renderPackStore(); document.getElementById('packStoreModal').classList.add('open'); }
+function backFromPackStore(){ closeModal('packStoreModal'); openSettingsModal(); }
+function renderPackStore(){
+  const grid = document.getElementById('packStoreGrid');
+  if (!grid) return;
+  const installed = getInstalledPacks();
+  const q = (document.getElementById('packStoreSearch')?.value || '').trim().toLowerCase();
+  const filtered = q ? PACK_CATALOG.filter(p => (p.name + ' ' + p.desc + ' ' + p.id).toLowerCase().includes(q)) : PACK_CATALOG;
+  grid.innerHTML = filtered.map(p => {
+    const isInst = installed.includes(p.id);
+    const isAct = currentPack === p.id && isInst;
+    const busy = packTimers[p.id];
+    return `<div class="store-card">
+      <div class="store-card-body">
+        <div class="store-swatch" style="background:${p.swatch}"><span class="xp-mini-icons"><i class="${p.icon}"></i>${p.id==='xp'?'<i class="fa-solid fa-folder-open"></i><i class="fa-solid fa-tree"></i>':''}</span><span>${isInst ? 'Installé' : 'HTML5 Pack'}</span></div>
+        <div class="store-freq"></div>
+        <strong>${escapeHtml(p.name)}</strong>
+        <div class="entity-sub">${escapeHtml(p.desc)}</div>
+      </div>
+      <div id="dlBar_${p.id}" class="store-dl-bar" style="display:${busy?'block':'none'}"><div id="dlFill_${p.id}" class="store-dl-fill" style="width:${busy?.pct||0}%"></div></div>
+      <div id="dlStatus_${p.id}" class="entity-sub">${busy ? (busy.mode==='uninstall'?'Désinstallation... ':'Téléchargement... ') + busy.pct + '%' : ''}</div>
+      <div class="store-actions">
+        ${busy
+          ? `<button type="button" class="btn-ghost" disabled>${busy.mode==='uninstall'?'Suppression...':'Téléchargement...'}</button>`
+          : isInst
+            ? `<button type="button" class="btn-primary-red" onclick="changePack('${p.id}');renderPackStore()">${isAct ? 'Actif' : 'Activer'}</button>
+               <button type="button" class="btn-ghost" style="color:#f87171" onclick="uninstallPack('${p.id}')">Désinstaller</button>`
+            : `<button type="button" class="btn-primary-red" onclick="fakeInstallPack('${p.id}')"><i class="fa-solid fa-download"></i> Installer</button>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+function fakeInstallPack(id){
+  if (packTimers[id]) return;
+  const totalMs = 30000, stepMs = 500, start = Date.now();
+  packTimers[id] = { mode:'install', pct:0 };
+  renderPackStore();
+  const iv = setInterval(() => {
+    const pct = Math.min(100, Math.round(((Date.now() - start) / totalMs) * 100));
+    packTimers[id].pct = pct;
+    const fill = document.getElementById('dlFill_' + id);
+    const st = document.getElementById('dlStatus_' + id);
+    if (fill) fill.style.width = pct + '%';
+    if (st) st.textContent = `Téléchargement... ${pct}% (30s)`;
+    if (pct >= 100) {
+      clearInterval(iv); delete packTimers[id];
+      const installed = getInstalledPacks(); installed.push(id); saveInstalledPacks(installed);
+      currentPack = id; localStorage.setItem('krasni_pack_v1', id);
+      applyPack(); renderPackStore();
+      const meta = PACK_CATALOG.find(p => p.id === id);
+      showToast(`${meta?.name || id} installé et ajouté aux thèmes.`);
+    }
+  }, stepMs);
+}
+function uninstallPack(id){
+  if (packTimers[id]) return;
+  const totalMs = 10000, stepMs = 250, start = Date.now();
+  packTimers[id] = { mode:'uninstall', pct:100 };
+  renderPackStore();
+  const iv = setInterval(() => {
+    const pct = Math.max(0, Math.round(100 - ((Date.now() - start) / totalMs) * 100));
+    packTimers[id].pct = pct;
+    const fill = document.getElementById('dlFill_' + id);
+    const st = document.getElementById('dlStatus_' + id);
+    if (fill) fill.style.width = pct + '%';
+    if (st) st.textContent = `Désinstallation... ${100 - pct}% (10s)`;
+    if (pct <= 0) {
+      clearInterval(iv); delete packTimers[id];
+      const installed = getInstalledPacks().filter(x => x !== id); saveInstalledPacks(installed);
+      if (currentPack === id) { currentPack = 'none'; localStorage.setItem('krasni_pack_v1', 'none'); }
+      applyPack(); renderPackStore(); showToast('Pack désinstallé.');
+    }
+  }, stepMs);
+}
+function applyTheme(t){
+  currentTheme = t;
+  localStorage.setItem('krasni_theme_v18', t);
+  const installed = getInstalledPacks();
+  const packCls = (currentPack !== 'none' && installed.includes(currentPack)) ? `pack-${currentPack}` : '';
+  document.body.className = [t !== 'dark' ? `theme-${t}` : '', mobileMode ? 'mobile-mode' : '', packCls].filter(Boolean).join(' ');
+  rebuildThemeSelect();
+}
+function changeTheme(t){
+  if (String(t || '').startsWith('pack:')) {
+    const pid = t.slice(5);
+    currentPack = pid;
+    localStorage.setItem('krasni_pack_v1', pid);
+    applyPack();
+    const meta = PACK_CATALOG.find(p => p.id === pid);
+    showToast(meta ? `${meta.name} activé.` : 'Pack activé.');
+    return;
+  }
+  currentPack = 'none';
+  localStorage.setItem('krasni_pack_v1', 'none');
+  applyTheme(t);
+  applyPack();
+}
+function applyMobileMode(){applyTheme(currentTheme);document.getElementById('mobileModeBtn')?.classList.toggle('active',mobileMode);if(mobileMode){sidebarOpen=false;applySidebar();}}
+function toggleMobileMode(){mobileMode=!mobileMode;localStorage.setItem('krasni_mobile_v18',mobileMode?'1':'0');applyMobileMode();}
+function applySidebar(){document.getElementById('sidebar')?.classList.toggle('collapsed',!sidebarOpen);}
+function toggleSidebar(){sidebarOpen=!sidebarOpen;applySidebar();}
+function openEntitySelectModal(){const g=document.getElementById('entityGridModal');g.innerHTML='';Object.keys(entities).forEach(k=>{const e=entities[k],d=document.createElement('div');d.className='entity-choice';d.onclick=()=>createChatWithEntity(k);d.innerHTML=`<div><strong>${escapeHtml(e.name)}</strong><div class="entity-sub">${escapeHtml(e.desc)}</div></div><i class="fa-solid fa-chevron-right"></i>`;g.appendChild(d);});document.getElementById('entitySelectModal').classList.add('open');}
+function clearAllHistory(){chats=[];currentChatId=null;library=[];fileStore={};safeSet('krasni_stable_chats_v19',[]);safeSet('krasni_library_v2',[]);createChatWithEntity('krasni');closeModal('settingsModal');showToast('Historique et bibliothèque effacés.');}
+function createChatWithEntity(k){closeModal('entitySelectModal');const e=entities[k]||entities.krasni,c={id:'chat_'+Date.now(),title:e.name,entity:k,messages:[]};chats.unshift(c);currentChatId=c.id;saveChats();renderHistory();loadChat(c.id);}
+function deleteChat(e,id){e.stopPropagation();chats=chats.filter(c=>c.id!==id);if(!chats.length)createChatWithEntity('krasni');else if(currentChatId===id){currentChatId=chats[0].id;loadChat(currentChatId);}saveChats();renderHistory();}
+function saveChats(){safeSet('krasni_stable_chats_v19',chats);localStorage.setItem('krasni_stable_current_v19',currentChatId||'');}
+function renderHistory(){const l=document.getElementById('chatHistoryList');l.innerHTML='';chats.forEach(c=>{const e=entities[c.entity]||entities.krasni,d=document.createElement('div');d.className=`history-item ${c.id===currentChatId?'active':''}`;d.onclick=()=>{currentChatId=c.id;saveChats();renderHistory();loadChat(c.id);};d.innerHTML=`<span class="history-label"><i class="${e.icon}"></i><span>${escapeHtml(c.title)}</span></span><button type="button" class="delete-chat-btn" onclick="deleteChat(event,'${c.id}')"><i class="fa-solid fa-trash-can"></i></button>`;l.appendChild(d);});}
+function loadChat(id){const c=chats.find(x=>x.id===id);if(!c)return;const e=entities[c.entity]||entities.krasni;document.getElementById('currentEntityIcon').innerHTML=`<i class="${e.icon}"></i>`;document.getElementById('currentEntityName').textContent=e.name;document.getElementById('currentEntityDesc').textContent=e.desc;const a=document.getElementById('chatMessages');a.innerHTML='';if(!c.messages.length){a.innerHTML=`<div class="msg-row"><div class="msg-avatar"><i class="${e.icon}"></i></div><div class="msg-bubble"><div class="msg-author">${escapeHtml(e.name)}</div><div class="msg-text">Session prête avec ${escapeHtml(e.name)}.</div></div></div>`;}else{c.messages.forEach(async m=>{let img=m.image;if(!img&&m.imageId)img=await getImageFromMediaDB(m.imageId);appendMessageDOM(m.role,m.content,c.entity,img,m.fileRef);});}a.scrollTop=a.scrollHeight;}
+function loadVoices(){if(!('speechSynthesis'in window))return;availableVoices=window.speechSynthesis.getVoices()||[];const s=document.getElementById('voiceSelectDropdown');if(!s)return;s.innerHTML=availableVoices.length?availableVoices.map((v,i)=>`<option value="${i}">${i+1}. ${escapeHtml(v.name)}</option>`).join(''):'<option value="0">Voix par défaut</option>';}
+function changeSystemVoice(v){selectedVoiceIndex=parseInt(v,10)||0;stopSpeech();}
+function speakText(t){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t||'').replace(/```[\s\S]*?```/g,' code '));if(availableVoices[selectedVoiceIndex])u.voice=availableVoices[selectedVoiceIndex];window.speechSynthesis.speak(u);}
+function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel();}
+function handleKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResizeTextarea(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,110)+'px';}
+function formatBytes(b){if(b<1024)return b+' o';if(b<1024*1024)return (b/1024).toFixed(1)+' Ko';return (b/(1024*1024)).toFixed(2)+' Mo';}
+function handleFileSelect(input){
+  const f=input.files?.[0];if(!f)return;
+  if(f.size>MAX_FILE_BYTES){clearAttachment();showToast('Fichier > 25 Mo.');return;}
+  const fileId='file_'+Date.now();const r=new FileReader();
+  r.onload=()=>{const rawText=String(r.result||'');fileStore[fileId]={name:f.name,size:f.size,text:rawText};pendingAttachment={type:'file',id:fileId,name:f.name,size:f.size,text:rawText};document.getElementById('attachmentBadge').textContent=`Fichier : ${f.name}`;};
+  r.readAsText(f);
+}
+function clearAttachment(){pendingAttachment=null;document.getElementById('fileInput').value='';document.getElementById('attachmentBadge').textContent='Mode Texte — bouton Image dispo ou « Génère-moi une image de ... » (max 25 Mo)';}
+async function addToLibrary(item){
+  const id=item.id||('lib_'+Date.now()+'_'+Math.random().toString(36).slice(2,6));
+  const entry={...item,id,date:new Date().toLocaleTimeString()};
+  if(entry.image&&entry.image.startsWith('data:')){const imageId='img_'+id;entry.imageId=imageId;await saveImageToMediaDB(imageId,entry.image);entry.thumb=await makeThumbnailDataUrl(entry.image);}
+  library.unshift(entry);library=library.slice(0,60);
+  safeSet('krasni_library_v2',library.map(({image,...rest})=>rest));
+}
+async function deleteLibraryItem(id){const t=library.find(x=>x.id===id);if(t?.imageId)await deleteImageFromMediaDB(t.imageId);library=library.filter(x=>x.id!==id);safeSet('krasni_library_v2',library.map(({image,...rest})=>rest));openLibraryModal();}
+let currentLibraryTab='images';
+function switchLibraryTab(t){currentLibraryTab=t;openLibraryModal();}
+function downloadAllCurrentTab(){showToast('Export prêt.');}
+function openLibraryModal(){
+  const g=document.getElementById('libraryGrid');
+  const imgs=library.filter(it=>it.image||it.thumb||it.imageId);
+  g.innerHTML=!imgs.length?'<div>Aucune image enregistrée.</div>':imgs.map(it=>`<div class="lib-card"><img src="${it.image||it.thumb||''}" onclick="openImageViewer('${it.id}')"><div>${escapeHtml(it.title||'Image')}</div></div>`).join('');
+  document.getElementById('libraryModal').classList.add('open');
+}
+async function openImageViewer(idOrDataUrl,title='Image'){
+  if(typeof idOrDataUrl==='string'&&idOrDataUrl.startsWith('data:')){viewerState={index:-1,title,dataUrl:idOrDataUrl};}
+  else{const idx=library.findIndex(x=>x.id===idOrDataUrl);const it=idx>=0?library[idx]:null;if(!it)return;const d=it.image||(it.imageId?await getImageFromMediaDB(it.imageId):null)||it.thumb;if(!d)return;viewerState={index:idx,title:it.title||'Image',dataUrl:d};}
+  document.getElementById('viewerTitle').textContent=viewerState.title;
+  document.getElementById('viewerImg').src=viewerState.dataUrl;
+  document.getElementById('imageViewerModal').classList.add('open');
+}
+function copyViewerImage(){if(viewerState.dataUrl)navigator.clipboard?.writeText(viewerState.dataUrl);}
+function editViewerImageInPaint(){if(!viewerState.dataUrl)return;closeModal('imageViewerModal');const c=document.getElementById('paintCanvas'),ctx=c.getContext('2d'),img=new Image();img.onload=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);};img.src=viewerState.dataUrl;openPaintModal();}
+function attachViewerImageToChat(){if(!viewerState.dataUrl)return;closeModal('imageViewerModal');appendMessageDOM('user','[Image]','krasni',viewerState.dataUrl);saveMsg('user','[Image]',viewerState.dataUrl);}
+function initPaint(){
+  const c=document.getElementById('paintCanvas'),ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*(c.width/r.width),y:(e.clientY-r.top)*(c.height/r.height)};};
+  c.onpointerdown=e=>{const p=pos(e);drawing=true;ctx.beginPath();ctx.moveTo(p.x,p.y);};
+  c.onpointermove=e=>{if(!drawing)return;const p=pos(e);ctx.strokeStyle=document.getElementById('paintColor').value;ctx.lineWidth=document.getElementById('paintSize').value;ctx.lineCap='round';ctx.lineTo(p.x,p.y);ctx.stroke();};
+  window.addEventListener('pointerup',()=>drawing=false);
+}
+function clearPaint(){const c=document.getElementById('paintCanvas'),ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);}
+function openPaintModal(){document.getElementById('paintModal').classList.add('open');}
+function copyPaintToClipboard(){navigator.clipboard?.writeText(document.getElementById('paintCanvas').toDataURL('image/png'));}
+async function pasteClipboardIntoPaint(){showToast('Collage indisponible dans ce contexte.');}
+function sendPaintToChat(){const url=document.getElementById('paintCanvas').toDataURL('image/png');addToLibrary({title:'Mini-Paint',image:url});appendMessageDOM('user','[Dessin]','krasni',url);saveMsg('user','[Dessin]',url);closeModal('paintModal');}
+
+function resolveExt(l){const k=String(l||'').toLowerCase().trim(),m={html:'html',python:'py',py:'py',js:'js',css:'css'};return m[k]||'txt';}
+function renderCodeCard(l,code){const id='code_'+Math.random().toString(36).slice(2,10);window.codeSnippetRegistry[id]=code;return `<div class="code-card"><div class="code-card-bar"><span class="code-lang">${escapeHtml(l||'code')}</span><div class="code-btns"><button type="button" class="code-btn-copy" onclick="copySnippet('${id}')">Copier</button><button type="button" class="code-btn-dl" onclick="downloadSnippet('${id}','${resolveExt(l)}')">Télécharger</button></div></div><pre class="code-pre"><code>${escapeHtml(code)}</code></pre></div>`;}
+function formatContent(t){const s=String(t||''),rx=/```([a-zA-Z0-9_+#.-]*)\s*\r?\n([\s\S]*?)(?:```|$)/g;if(!rx.test(s))return `<div class="msg-text">${escapeHtml(s)}</div>`;rx.lastIndex=0;let last=0,out='',m;while((m=rx.exec(s))!==null){if(s.slice(last,m.index).trim())out+=`<div class="msg-text">${escapeHtml(s.slice(last,m.index))}</div>`;out+=renderCodeCard(m[1],m[2]);last=rx.lastIndex;}if(s.slice(last).trim())out+=`<div class="msg-text">${escapeHtml(s.slice(last))}</div>`;return out;}
+function copySnippet(id){navigator.clipboard?.writeText(window.codeSnippetRegistry[id]||'').then(()=>showToast('Code copié !'));}
+function downloadSnippet(id,ext){const b=new Blob([window.codeSnippetRegistry[id]||''],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`krasni_${Date.now()}.${ext||'txt'}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function exportTxt(id){downloadSnippet(id,'txt');}
+function exportPdf(id){const w=window.open('','_blank');if(!w)return;w.document.write(`<pre>${escapeHtml(window.textExportRegistry[id]||'')}</pre>`);w.document.close();}
+function countWords(s){return String(s||'').trim().split(/\s+/).filter(Boolean).length;}
+function enforceMinWords(k,t,m=100){let o=String(t||'').trim();while(countWords(o)<m)o+=' Gardons l’essentiel sur cette discussion.';return o;}
+function postProcessPersonaReply(k,t){let o=String(t||'').trim();if(k==='codekrasni')o=o.replace(/\bnon\b/gi,'nan');return enforceMinWords(k,o,100);}
+
+async function callGroqViaWorker(messages){
+  const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),AI_TIMEOUT_MS);
+  try{
+    const res=await fetch(WORKER_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:DEFAULT_GROQ_MODEL,messages})});
+    const txt=await res.text();
+    if(!res.ok)throw new Error('Service indisponible.');
+    const j=JSON.parse(txt);return j.choices?.[0]?.message?.content||txt;
+  }finally{clearTimeout(t);}
+}
+async function callImageViaWorker(prompt){
+  const q=getImageQuota();if(q.count>=DAILY_IMAGE_LIMIT)throw new Error('Quota journalier atteint.');
+  const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),AI_TIMEOUT_MS);
+  try{
+    const res=await fetch(WORKER_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'image',prompt})});
+    const data=await res.json();if(!res.ok||!data?.image)throw new Error('Erreur image.');
+    incrementImageQuota();return data.image;
+  }finally{clearTimeout(t);}
+}
+function extractImageCommand(raw,entityKey='krasni'){
+  const s=String(raw||'').trim();if(!s)return null;
+  if(isInspireImageRequest(s))return entitySignatureImages[entityKey]||entitySignatureImages.krasni;
+  const m=s.match(/^g[ée]n[èe]re-moi\s+(?:une\s+)?image\s+(?:de|du|des|d['’])?\s*(.+)$/i);
+  if(m)return m[1].trim();
+  if(imageMode)return s;
+  return null;
+}
+
+async function sendMessage(){
+  if(isSending)return;
+  const input=document.getElementById('userInput'),raw=input.value.trim(),att=pendingAttachment;
+  if(!raw&&!att)return;
+  const chat=chats.find(c=>c.id===currentChatId);if(!chat)return;
+  isSending=true;input.value='';input.style.height='auto';clearAttachment();
+  const ent=entities[chat.entity]||entities.krasni;
+  appendMessageDOM('user',raw||`[Fichier : ${att.name}]`,chat.entity,null,att?{id:att.id,name:att.name,size:att.size}:null);
+  saveMsg('user',raw||`[Fichier : ${att.name}]`,null,att?{id:att.id,name:att.name,size:att.size}:null);
+  const area=document.getElementById('chatMessages'),row=document.createElement('div');
+  row.className='msg-row';row.innerHTML=`<div class="msg-avatar"><i class="${ent.icon}"></i></div><div class="msg-bubble"><div class="msg-author">${escapeHtml(ent.name)}</div><div class="msg-text">Traitement en cours...</div></div>`;
+  area.appendChild(row);area.scrollTop=area.scrollHeight;
+  const bubble=row.querySelector('.msg-bubble');
+  const imgPrompt=extractImageCommand(raw,chat.entity);
+  try{
+    if(imgPrompt){
+      const imgDataUrl=await callImageViaWorker(imgPrompt);
+      addToLibrary({title:imgPrompt.slice(0,40),image:imgDataUrl});
+      const caption=`Image générée pour : ${imgPrompt}`;
+      bubble.innerHTML=`<div class="msg-author">${escapeHtml(ent.name)}</div><div class="msg-text">${escapeHtml(caption)}</div><img src="${imgDataUrl}" class="msg-thumb" onclick="openImageViewer(this.src)">`;
+      saveMsg('assistant',caption,imgDataUrl,null);
+      return;
+    }
+    const fileContext=att?`\n\n[Fichier : ${att.name}]\n${att.text.slice(0,MAX_AI_CONTEXT_CHARS)}`:'';
+    const rawReply=await callGroqViaWorker([{role:'system',content:ent.prompt},{role:'user',content:ent.reminder+'\n\n'+raw+fileContext}]);
+    const reply=postProcessPersonaReply(chat.entity,rawReply);
+    renderAssistantBubble(bubble,ent,reply);saveMsg('assistant',reply);addToLibrary({title:ent.name,text:reply});
+  }catch(err){
+    bubble.innerHTML=`<div class="msg-author">${escapeHtml(ent.name)}</div><div class="msg-text">${escapeHtml(err.message||'Erreur')}</div>`;
+  }finally{isSending=false;area.scrollTop=area.scrollHeight;}
+}
+async function runDebate(topic){
+  if(isSending)return;isSending=true;
+  try{
+    let last=topic;
+    for(let i=0;i<3;i++){
+      const k=i%2===0?'staline':'gorbatchev',ent=entities[k];
+      const r=await callGroqViaWorker([{role:'system',content:ent.prompt},{role:'user',content:last}]);
+      const reply=enforceMinWords(k,r,100);
+      appendMessageDOM('assistant',reply,k);saveMsg('assistant',reply);last=reply.slice(0,220);
+    }
+  }finally{isSending=false;}
+}
+function renderAssistantBubble(bubble,ent,reply){
+  const expId='exp_'+Math.random().toString(36).slice(2,10);window.textExportRegistry[expId]=reply;
+  bubble.innerHTML=`<div class="msg-author">${escapeHtml(ent.name)}</div>${formatContent(reply)}<div class="msg-actions"><button type="button" class="action-link" onclick="speakText(${JSON.stringify(reply).replace(/"/g,'&quot;')})"><i class="fa-solid fa-volume-high"></i> Écouter</button><button type="button" class="action-link" onclick="stopSpeech()"><i class="fa-solid fa-volume-xmark"></i> Couper</button><button type="button" class="action-link" onclick="exportTxt('${expId}')"><i class="fa-solid fa-file-lines"></i> .TXT</button><button type="button" class="action-link" onclick="exportPdf('${expId}')"><i class="fa-solid fa-file-pdf"></i> PDF</button></div>`;
+}
+function appendMessageDOM(role,text,entKey,image,fileRef){
+  const area=document.getElementById('chatMessages'),isUser=role==='user',ent=entities[entKey||'krasni']||entities.krasni;
+  const expId='exp_'+Math.random().toString(36).slice(2,10);window.textExportRegistry[expId]=text;
+  const row=document.createElement('div');row.className=`msg-row ${isUser?'user':''}`;
+  const body=(isUser?`<div class="msg-text">${escapeHtml(text)}</div>`:formatContent(text))+(image?`<img src="${image}" class="msg-thumb" onclick="openImageViewer(this.src)">`:'');
+  const actions=!isUser?`<div class="msg-actions"><button type="button" class="action-link" onclick="speakText(${JSON.stringify(text).replace(/"/g,'&quot;')})"><i class="fa-solid fa-volume-high"></i> Écouter</button><button type="button" class="action-link" onclick="stopSpeech()"><i class="fa-solid fa-volume-xmark"></i> Couper</button><button type="button" class="action-link" onclick="exportTxt('${expId}')"><i class="fa-solid fa-file-lines"></i> .TXT</button><button type="button" class="action-link" onclick="exportPdf('${expId}')"><i class="fa-solid fa-file-pdf"></i> PDF</button></div>`:'';
+  row.innerHTML=`<div class="msg-avatar"><i class="${isUser?'fa-solid fa-user':ent.icon}"></i></div><div class="msg-bubble">${!isUser?`<div class="msg-author">${escapeHtml(ent.name)}</div>`:''}${body}${actions}</div>`;
+  area.appendChild(row);area.scrollTop=area.scrollHeight;
+}
+function saveMsg(role,content,image=null,fileRef=null){
+  const c=chats.find(x=>x.id===currentChatId);if(!c)return;
+  let imageId=null;if(image&&image.startsWith('data:')){imageId='msg_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);saveImageToMediaDB(imageId,image);}
+  c.messages.push({role,content,image:imageId?null:image,imageId,fileRef});
+  saveChats();
+}
+function escapeHtml(t){return String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+</script>
+</body>
+</html>
